@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BookController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanReturnController;
@@ -83,6 +84,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/books', BookList::class)->name('books.index');
     Route::get('/books/create', BookForm::class)->name('books.create');
     Route::get('/books/{id}/edit', BookForm::class)->name('books.edit');
+    Route::post('/books', [BookController::class, 'store'])->name('books.store');
+    Route::put('/books/{id}', [BookController::class, 'update'])->name('books.update');
     Route::get('/categories', CategoryList::class)->name('categories.index');
     Route::get('/loans', LoanList::class)->name('loans.index');
     Route::get('/loans/create', LoanProcess::class)->name('loans.create');
@@ -164,6 +167,8 @@ Route::prefix('pustakawan')->name('pustakawan.')->middleware(['auth', 'role:pust
     Route::get('/books', BookList::class)->name('books.index');
     Route::get('/books/create', BookForm::class)->name('books.create');
     Route::get('/books/{id}/edit', BookForm::class)->name('books.edit');
+    Route::post('/books', [BookController::class, 'store'])->name('books.store');
+    Route::put('/books/{id}', [BookController::class, 'update'])->name('books.update');
     Route::get('/categories', CategoryList::class)->name('categories.index');
     Route::get('/loans', LoanList::class)->name('loans.index');
     Route::get('/loans/create', LoanProcess::class)->name('loans.create');

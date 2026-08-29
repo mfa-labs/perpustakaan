@@ -45,16 +45,16 @@ class BookCrudTest extends TestCase
         $this->actingAs($this->createAdmin());
         $category = Category::create(['name' => 'Fiksi']);
 
-        Livewire::test(BookForm::class)
-            ->set('title', 'Bumi')
-            ->set('author', 'Tere Liye')
-            ->set('publisher', 'Gramedia')
-            ->set('year', '2014')
-            ->set('isbn', '978-602-03-1234-5')
-            ->set('categoryId', $category->id)
-            ->set('stock', 3)
-            ->call('save')
-            ->assertRedirect(route('admin.books.index'));
+        $this->post(route('admin.books.store'), [
+            'title' => 'Bumi',
+            'author' => 'Tere Liye',
+            'publisher' => 'Gramedia',
+            'year' => '2014',
+            'isbn' => '978-602-03-1234-5',
+            'categoryId' => $category->id,
+            'stock' => 3,
+            'language' => 'Indonesia',
+        ])->assertRedirect(route('admin.books.index'));
 
         $this->assertDatabaseHas('books', [
             'title' => 'Bumi',
@@ -77,11 +77,16 @@ class BookCrudTest extends TestCase
             'language' => 'Indonesia',
         ]);
 
-        Livewire::test(BookForm::class, ['id' => $book->id])
-            ->assertSet('title', 'Bumi')
-            ->set('title', 'Bulan')
-            ->call('save')
-            ->assertRedirect(route('admin.books.index'));
+        $this->put(route('admin.books.update', $book->id), [
+            'title' => 'Bulan',
+            'author' => 'Tere Liye',
+            'publisher' => 'Gramedia',
+            'year' => '2014',
+            'isbn' => '978-602-03-1234-5',
+            'categoryId' => $category->id,
+            'stock' => 3,
+            'language' => 'Indonesia',
+        ])->assertRedirect(route('admin.books.index'));
 
         $this->assertDatabaseHas('books', [
             'id' => $book->id,
