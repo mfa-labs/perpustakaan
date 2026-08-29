@@ -121,26 +121,23 @@
     @livewireScripts
     <script>
         document.addEventListener('alpine:init', () => {
-            Alpine.data('searchSelect', (name, options, initialValue) => ({
+            Alpine.data('alpineSearch', (items, initialValue = '') => ({
                 open: false,
                 search: '',
-                selected: initialValue || '',
-                init() {
-                    this.$watch('selected', (val) => {
-                        this.$wire.set(name, val);
-                    });
-                },
-                get filtered() {
-                    if (!this.search) return options;
-                    const q = this.search.toLowerCase();
-                    return options.filter(o => o.label.toLowerCase().includes(q));
-                },
-                get selectedLabel() {
-                    const found = options.find(o => o.value == this.selected);
+                selected: initialValue,
+                selectedLabel: (() => {
+                    const found = items.find(o => o.value == initialValue);
                     return found ? found.label : '';
+                })(),
+                get filtered() {
+                    if (!this.search) return items;
+                    const q = this.search.toLowerCase();
+                    return items.filter(o => o.label.toLowerCase().includes(q));
                 },
-                select(val) {
-                    this.selected = val;
+                select(id) {
+                    this.selected = id;
+                    const found = items.find(o => o.value == id);
+                    this.selectedLabel = found ? found.label : '';
                     this.open = false;
                     this.search = '';
                 }

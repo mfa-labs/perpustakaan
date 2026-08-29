@@ -60,12 +60,10 @@ class LoanCrudTest extends TestCase
         $siswa = $this->createSiswa();
         $book = $this->createBook();
 
-        Livewire::test(LoanProcess::class)
-            ->set('searchNisn', '0081234099')
-            ->assertSet('siswa.id', $siswa->id)
-            ->set('bookId', $book->id)
-            ->call('processLoan')
-            ->assertRedirect();
+        $this->post(route('loans.store'), [
+            'siswaId' => $siswa->id,
+            'bookId' => $book->id,
+        ])->assertRedirect();
 
         $this->assertDatabaseHas('loans', [
             'user_id' => $siswa->id,
@@ -100,11 +98,10 @@ class LoanCrudTest extends TestCase
             'category_id' => $category->id, 'language' => 'Indonesia',
         ]);
 
-        Livewire::test(LoanProcess::class)
-            ->set('searchNisn', '0081234099')
-            ->set('bookId', $newBook->id)
-            ->call('processLoan')
-            ->assertSee('maksimal');
+        $this->post(route('loans.store'), [
+            'siswaId' => $siswa->id,
+            'bookId' => $newBook->id,
+        ])->assertSessionHasErrors('siswaId');
     }
 
     public function test_admin_can_return_book(): void

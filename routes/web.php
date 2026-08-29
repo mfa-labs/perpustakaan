@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\LoanController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Book\BookForm;
@@ -70,6 +71,8 @@ Route::post('/logout', function () {
     session()->regenerateToken();
     return redirect('/');
 })->name('logout');
+
+Route::post('/loans', [LoanController::class, 'store'])->name('loans.store');
 
 // Admin routes
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
