@@ -3,6 +3,7 @@
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanReturnController;
+use App\Http\Controllers\ReportLoanHistoryController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Book\BookForm;
@@ -146,6 +147,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
     })->name('reports.visit.export');
+    Route::get('/reports/loan-history', [ReportLoanHistoryController::class, 'index'])->name('reports.loan-history');
+    Route::get('/reports/loan-history/export', [ReportLoanHistoryController::class, 'export'])->name('reports.loan-history.export');
     Route::get('/literary-works', LiteraryWorkList::class)->name('literary-works.index');
     Route::get('/literary-works/create', LiteraryWorkForm::class)->name('literary-works.create');
     Route::get('/literary-works/{id}/edit', LiteraryWorkForm::class)->name('literary-works.edit');
@@ -218,6 +221,8 @@ Route::prefix('pustakawan')->name('pustakawan.')->middleware(['auth', 'role:pust
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
     })->name('reports.visit.export');
+    Route::get('/reports/loan-history', [ReportLoanHistoryController::class, 'index'])->name('reports.loan-history');
+    Route::get('/reports/loan-history/export', [ReportLoanHistoryController::class, 'export'])->name('reports.loan-history.export');
     Route::get('/users', UserList::class)->name('users.index');
     Route::get('/users/import', [ImportController::class, 'showStudentImport'])->name('users.import');
     Route::post('/users/import', [ImportController::class, 'processStudentImport'])->name('users.import.process');
