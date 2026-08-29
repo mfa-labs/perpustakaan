@@ -122,8 +122,7 @@ class LoanCrudTest extends TestCase
         ]);
 
         Livewire::test(LoanReturn::class)
-            ->set('loanId', (string) $loan->id)
-            ->call('searchLoan')
+            ->call('selectLoan', $loan->id)
             ->assertSet('selectedLoan.id', $loan->id)
             ->call('confirmReturn')
             ->assertSet('showConfirmModal', true)
@@ -148,8 +147,7 @@ class LoanCrudTest extends TestCase
         ]);
 
         Livewire::test(LoanReturn::class)
-            ->set('loanId', (string) $loan->id)
-            ->call('searchLoan')
+            ->call('selectLoan', $loan->id)
             ->call('processReturn')
             ->assertRedirect();
 

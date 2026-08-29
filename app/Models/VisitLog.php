@@ -12,6 +12,8 @@ class VisitLog extends Model
     protected $fillable = [
         'name',
         'nisn',
+        'identity_number',
+        'institution',
         'entry_time',
         'exit_time',
         'keterangan',

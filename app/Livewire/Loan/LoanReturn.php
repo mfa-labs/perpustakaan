@@ -9,44 +9,31 @@ use Livewire\Component;
 
 class LoanReturn extends Component
 {
-    public string $searchNisn = '';
+    public string $search = '';
+    public ?int $selectedLoanId = null;
     public ?Loan $selectedLoan = null;
-    public string $loanId = '';
     public bool $showConfirmModal = false;
-
     public string $error = '';
 
-    public function updatedSearchNisn(): void
+    public function updatedSearch(): void
     {
         $this->selectedLoan = null;
-        $this->error = '';
+        $this->selectedLoanId = null;
     }
 
-    public function searchLoan(): void
+    public function selectLoan(int $id): void
     {
+        $this->selectedLoanId = $id;
+        $this->selectedLoan = Loan::with(['user', 'book'])->find($id);
         $this->error = '';
-        $this->selectedLoan = null;
-
-        if (empty($this->loanId)) {
-            $this->error = 'Masukkan ID peminjaman.';
-            return;
-        }
-
-        $loan = Loan::with(['user', 'book'])
-            ->where('id', $this->loanId)
-            ->where('status', 'active')
-            ->first();
-
-        if (!$loan) {
-            $this->error = 'Peminjaman aktif tidak ditemukan.';
-            return;
-        }
-
-        $this->selectedLoan = $loan;
     }
 
     public function confirmReturn(): void
     {
+        if (!$this->selectedLoan) {
+            $this->error = 'Pilih peminjaman terlebih dahulu.';
+            return;
+        }
         $this->showConfirmModal = true;
     }
 
@@ -55,8 +42,6 @@ class LoanReturn extends Component
         if (!$this->selectedLoan) return;
 
         $loan = Loan::findOrFail($this->selectedLoan->id);
-        $today = now()->toDateString();
-
         $returnDate = now();
         $finePerDay = (int) Setting::getValue('fine_per_day', 500);
         $fineAmount = 0;
@@ -74,13 +59,13 @@ class LoanReturn extends Component
         }
 
         $loan->update([
-            'return_date' => $today,
+            'return_date' => $returnDate->toDateString(),
             'status' => 'returned',
         ]);
 
         $msg = 'Pengembalian berhasil.';
         if ($fineAmount > 0) {
-            $msg .= " Denda: Rp " . number_format($fineAmount, 0, ',', '.');
+            $msg .= " Denda: Rp " . number_format($fineAmount, 0, ',', '.') . " ({$daysOverdue} hari x Rp " . number_format($finePerDay, 0, ',', '.') . ")";
         }
         session()->flash('success', $msg);
 
@@ -90,7 +75,19 @@ class LoanReturn extends Component
 
     public function render()
     {
-        return view('livewire.loan.loan-return')
+        $activeLoans = Loan::with(['user', 'book'])
+            ->where('status', 'active')
+            ->when($this->search, function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereHas('user', fn($u) => $u->where('name', 'like', "%{$this->search}%")
+                        ->orWhere('nisn', 'like', "%{$this->search}%"))
+                        ->orWhereHas('book', fn($b) => $b->where('title', 'like', "%{$this->search}%"));
+                });
+            })
+            ->latest()
+            ->get();
+
+        return view('livewire.loan.loan-return', compact('activeLoans'))
             ->layout('components.layouts.app', ['title' => 'Pengembalian Buku']);
     }
 }

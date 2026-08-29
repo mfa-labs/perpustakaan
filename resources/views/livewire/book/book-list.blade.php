@@ -1,10 +1,16 @@
 <div>
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">Daftar Buku</h1>
-        <a href="{{ route(auth()->user()->isAdmin() ? 'admin.books.create' : 'pustakawan.books.create') }}"
-            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-            + Tambah Buku
-        </a>
+        <div class="flex gap-2">
+            <a href="{{ route(auth()->user()->isAdmin() ? 'admin.books.import' : 'pustakawan.books.import') }}"
+                class="bg-white border border-blue-500 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded text-sm">
+                Import CSV
+            </a>
+            <a href="{{ route(auth()->user()->isAdmin() ? 'admin.books.create' : 'pustakawan.books.create') }}"
+                class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded text-sm">
+                + Tambah Buku
+            </a>
+        </div>
     </div>
 
     <!-- Search & Filter -->
@@ -15,13 +21,9 @@
                     class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500">
             </div>
             <div class="min-w-[200px]">
-                <select wire:model.live="categoryFilter"
-                    class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500">
-                    <option value="">Semua Kategori</option>
-                    @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                    @endforeach
-                </select>
+                <x-ui.search-select name="categoryFilter" placeholder="Semua Kategori" searchPlaceholder="Cari kategori..."
+                    :options="$categories->map(fn($c) => ['value' => $c->id, 'label' => $c->name])->toArray()"
+                    :value="$categoryFilter" />
             </div>
         </div>
     </div>

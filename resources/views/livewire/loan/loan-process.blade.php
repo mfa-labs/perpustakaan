@@ -9,10 +9,22 @@
         @endif
 
         <!-- Cari Siswa -->
-        <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Cari Siswa (NISN)</label>
-            <input type="text" wire:model.live="searchNisn" placeholder="Masukkan NISN siswa..."
+        <div class="mb-4 relative" x-data="{ open: false }" @click.outside="open = false">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Cari Siswa (NISN / Nama)</label>
+            <input type="text" wire:model.live="searchNisn" placeholder="Ketik NISN atau nama siswa..."
+                @focus="open = true"
                 class="w-full px-3 py-2 border rounded focus:outline-none focus:border-blue-500">
+            @if($showResults && count($studentResults) > 0)
+                <div x-show="open" class="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto">
+                    @foreach($studentResults as $s)
+                        <button type="button" wire:click="selectStudent({{ $s['id'] }})"
+                            class="w-full text-left px-4 py-3 hover:bg-blue-50 border-b border-gray-100 last:border-0">
+                            <div class="font-medium text-gray-900 text-sm">{{ $s['name'] }}</div>
+                            <div class="text-xs text-gray-500">NISN: {{ $s['nisn'] }} &middot; {{ $s['email'] }}</div>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         @if($siswa)
@@ -32,13 +44,9 @@
 
         <!-- Pilih Buku -->
         <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Buku</label>
-            <select wire:model="bookId" class="w-full px-3 py-2 border rounded focus:outline-none focus:border-blue-500">
-                <option value="">-- Pilih Buku --</option>
-                @foreach($books as $book)
-                    <option value="{{ $book->id }}">{{ $book->title }} (stok: {{ $book->available_stock }})</option>
-                @endforeach
-            </select>
+            <x-ui.search-select name="bookId" label="Pilih Buku" searchPlaceholder="Cari judul buku..."
+                :options="$books->map(fn($b) => ['value' => $b->id, 'label' => $b->title . ' (stok: ' . $b->available_stock . ')'])->toArray()"
+                :value="$bookId" />
         </div>
 
         <div class="flex justify-end gap-2 mt-6">

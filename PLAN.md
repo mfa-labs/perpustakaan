@@ -11,11 +11,11 @@
 | Fase 4 | ✅ Done | Layout & Components |
 | Fase 5 | ✅ Done | Livewire — Buku |
 | Fase 6 | ✅ Done | Livewire — Peminjaman |
-| Fase 7 | ⏳ Pending | Livewire — Denda |
-| Fase 8 | ⏳ Pending | Livewire — Buku Tamu |
+| Fase 7 | ✅ Done | Livewire — Denda |
+| Fase 8 | ✅ Done | Livewire — Buku Tamu |
 | Fase 9 | ✅ Done | Dashboard |
-| Fase 10 | ⏳ Pending | Public Website |
-| Fase 11 | ⏳ Pending | Laporan |
+| Fase 10 | ✅ Done | Public Website |
+| Fase 11 | ✅ Done | Laporan |
 | Fase 12 | ✅ Done | Seeders & Testing |
 
 ---
@@ -131,23 +131,23 @@ resources/views/livewire/dashboard/admin.blade.php
 
 ---
 
-## Fase 7: Livewire — Denda
+## Fase 7: Livewire — Denda ✅
 
 | No | Component | Status |
 |----|-----------|--------|
-| 7.1 | `FineList` | ⏳ |
-| 7.2 | `FineProcess` | ⏳ |
+| 7.1 | `FineList` | ✅ |
+| 7.2 | `FineProcess` | ✅ |
 
 ---
 
-## Fase 8: Livewire — Buku Tamu
+## Fase 8: Livewire — Buku Tamu ✅
 
 | No | Component | Status |
 |----|-----------|--------|
-| 8.1 | `GuestBookForm` | ⏳ |
-| 8.2 | `GuestBookList` | ⏳ |
-| 8.3 | `VisitLogForm` | ⏳ |
-| 8.4 | `VisitLogList` | ⏳ |
+| 8.1 | `GuestBookForm` | ✅ |
+| 8.2 | `GuestBookList` | ✅ |
+| 8.3 | `VisitLogForm` | ✅ |
+| 8.4 | `VisitLogList` | ✅ |
 
 ---
 
@@ -160,26 +160,26 @@ resources/views/livewire/dashboard/admin.blade.php
 
 ---
 
-## Fase 10: Public Website
+## Fase 10: Public Website ✅
 
 | No | Route | Status |
 |----|-------|--------|
-| 10.1 | `/` — Beranda | ⏳ |
-| 10.2 | `/katalog` — Katalog buku | ⏳ |
-| 10.3 | `/katalog/{slug}` — Detail buku | ⏳ |
-| 10.4 | `/buku-tamu` — Form kunjungan + saran | ⏳ |
-| 10.5 | `/pengumuman` — Berita | ⏳ |
+| 10.1 | `/` — Beranda (dengan stats dinamis) | ✅ |
+| 10.2 | `/katalog` — Katalog buku + search + filter kategori | ✅ |
+| 10.3 | `/katalog/{id}` — Detail buku | ✅ |
+| 10.4 | `/buku-tamu` — Form kunjungan + saran | ✅ |
+| 10.5 | `/log-kunjungan` — Form check-in kunjungan | ✅ |
 
 ---
 
-## Fase 11: Laporan
+## Fase 11: Laporan ✅
 
 | No | Component | Status |
 |----|-----------|--------|
-| 11.1 | `ReportLoan` | ⏳ |
-| 11.2 | `ReportReturn` | ⏳ |
-| 11.3 | `ReportFine` | ⏳ |
-| 11.4 | `ReportInventory` | ⏳ |
+| 11.1 | `ReportLoan` | ✅ |
+| 11.2 | `ReportReturn` | ✅ |
+| 11.3 | `ReportFine` | ✅ |
+| 11.4 | `ReportInventory` | ✅ |
 
 ---
 
@@ -192,6 +192,10 @@ resources/views/livewire/dashboard/admin.blade.php
 | 12.3 | `tests/Feature/BookCrudTest.php` — 6 tests (CRUD buku + search) | ✅ |
 | 12.4 | `tests/Feature/CategoryCrudTest.php` — 5 tests (CRUD kategori) | ✅ |
 | 12.5 | `tests/Feature/LoanCrudTest.php` — 7 tests (CRUD peminjaman + denda) | ✅ |
+| 12.6 | `tests/Feature/FineCrudTest.php` — 4 tests (CRUD denda) | ✅ |
+| 12.7 | `tests/Feature/GuestBookVisitLogTest.php` — 8 tests (buku tamu + log kunjungan) | ✅ |
+| 12.8 | `tests/Feature/PublicPageTest.php` — 7 tests (public pages) | ✅ |
+| 12.9 | `tests/Feature/ReportTest.php` — 6 tests (laporan) | ✅ |
 
 ---
 
@@ -204,3 +208,7 @@ resources/views/livewire/dashboard/admin.blade.php
 | 2025-08-25 | Fase 4,9,12 selesai: layouts, dashboard, seeders, 11 tests passing |
 | 2026-08-26 | Fase 5 selesai: BookList, BookForm, CategoryList, 11 tests passing |
 | 2026-08-26 | Fase 6 selesai: LoanList, LoanProcess, LoanReturn, LoanHistory, 31 tests passing |
+| 2026-08-26 | Fase 7 selesai: FineList, FineProcess, 35 tests passing |
+| 2026-08-26 | Fase 8 selesai: GuestBookForm, GuestBookList, VisitLogForm, VisitLogList, 43 tests passing |
+| 2026-08-26 | Fase 10 selesai: Beranda, Katalog, Detail Buku, 50 tests passing |
+| 2026-08-26 | Fase 11 selesai: ReportLoan, ReportReturn, ReportFine, ReportInventory, 56 tests passing |

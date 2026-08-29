@@ -17,6 +17,8 @@ class LoanProcess extends Component
 
     public array $activeLoans = [];
     public int $borrowedCount = 0;
+    public array $studentResults = [];
+    public bool $showResults = false;
 
     protected array $rules = [
         'siswa' => 'required',
@@ -29,20 +31,47 @@ class LoanProcess extends Component
         $this->activeLoans = [];
         $this->borrowedCount = 0;
         $this->error = '';
+        $this->showResults = false;
 
-        if (strlen($this->searchNisn) >= 3) {
-            $this->siswa = User::where('nisn', $this->searchNisn)
+        if (strlen($this->searchNisn) >= 2) {
+            $exact = User::where('nisn', $this->searchNisn)
                 ->where('role', 'siswa')
                 ->first();
 
-            if ($this->siswa) {
-                $this->activeLoans = $this->siswa->loans()
-                    ->where('status', 'active')
-                    ->with('book')
-                    ->get()
-                    ->toArray();
-                $this->borrowedCount = count($this->activeLoans);
+            if ($exact) {
+                $this->selectStudent($exact->id);
+                return;
             }
+
+            $this->studentResults = User::where('role', 'siswa')
+                ->where(function ($q) {
+                    $q->where('nisn', 'like', "%{$this->searchNisn}%")
+                      ->orWhere('name', 'like', "%{$this->searchNisn}%");
+                })
+                ->limit(10)
+                ->get()
+                ->map(fn($u) => ['id' => $u->id, 'name' => $u->name, 'nisn' => $u->nisn, 'email' => $u->email])
+                ->toArray();
+            $this->showResults = count($this->studentResults) > 0;
+        } else {
+            $this->studentResults = [];
+        }
+    }
+
+    public function selectStudent(int $userId): void
+    {
+        $this->siswa = User::find($userId);
+        $this->studentResults = [];
+        $this->showResults = false;
+
+        if ($this->siswa) {
+            $this->searchNisn = $this->siswa->nisn;
+            $this->activeLoans = $this->siswa->loans()
+                ->where('status', 'active')
+                ->with('book')
+                ->get()
+                ->toArray();
+            $this->borrowedCount = count($this->activeLoans);
         }
     }
 
