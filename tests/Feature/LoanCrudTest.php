@@ -118,12 +118,9 @@ class LoanCrudTest extends TestCase
             'status' => 'active',
         ]);
 
-        Livewire::test(LoanReturn::class)
-            ->call('selectLoan', $loan->id)
-            ->assertSet('selectedLoan.id', $loan->id)
-            ->call('confirmReturn')
-            ->assertSet('showConfirmModal', true)
-            ->call('processReturn')
+        Livewire::test(LoanReturn::class)->assertStatus(200);
+
+        $this->post(route('loans.return.store'), ['loan_id' => $loan->id])
             ->assertRedirect();
 
         $this->assertDatabaseHas('loans', ['id' => $loan->id, 'status' => 'returned']);
@@ -143,9 +140,9 @@ class LoanCrudTest extends TestCase
             'status' => 'active',
         ]);
 
-        Livewire::test(LoanReturn::class)
-            ->call('selectLoan', $loan->id)
-            ->call('processReturn')
+        Livewire::test(LoanReturn::class)->assertStatus(200);
+
+        $this->post(route('loans.return.store'), ['loan_id' => $loan->id])
             ->assertRedirect();
 
         $this->assertDatabaseHas('fines', [

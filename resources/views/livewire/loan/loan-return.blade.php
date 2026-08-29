@@ -7,8 +7,12 @@
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">{{ session('success') }}</div>
     @endif
 
-    @if($error)
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">{{ $error }}</div>
+    @if($errors->any())
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            @foreach($errors->all() as $e)
+                <div>{{ $e }}</div>
+            @endforeach
+        </div>
     @endif
 
     <!-- Search -->
@@ -32,8 +36,7 @@
             </thead>
             <tbody class="divide-y divide-gray-200">
                 @forelse($activeLoans as $loan)
-                    <tr wire:click="selectLoan({{ $loan->id }})"
-                        class="cursor-pointer hover:bg-blue-50 {{ $selectedLoanId === $loan->id ? 'bg-blue-100' : '' }}">
+                    <tr class="cursor-pointer hover:bg-blue-50 {{ $selectedLoanId === $loan->id ? 'bg-blue-100' : '' }}">
                         <td class="px-4 py-3 text-sm font-mono">#{{ $loan->id }}</td>
                         <td class="px-4 py-3">
                             <div class="text-sm font-medium">{{ $loan->user->name }}</div>
@@ -51,7 +54,7 @@
                             @if($selectedLoanId === $loan->id)
                                 <span class="text-blue-600 font-bold">✓ Dipilih</span>
                             @else
-                                <span class="text-gray-400">Pilih</span>
+                                <a href="?loan_id={{ $loan->id }}" class="text-blue-500 hover:underline">Pilih</a>
                             @endif
                         </td>
                     </tr>
@@ -97,29 +100,13 @@
             @endif
 
             <div class="flex justify-end">
-                <button wire:click="confirmReturn"
-                    class="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-700 font-bold">
-                    Proses Pengembalian
-                </button>
-            </div>
-        </div>
-    @endif
-
-    <!-- Confirm Modal -->
-    @if($showConfirmModal)
-        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div class="bg-white p-6 rounded-lg shadow-lg w-96">
-                <h3 class="text-lg font-bold mb-4">Konfirmasi Pengembalian</h3>
-                <p class="text-gray-600 mb-2">Kembalikan buku <strong>{{ $selectedLoan?->book?->title }}</strong>?</p>
-                @if($selectedLoan?->isOverdue())
-                    <p class="text-red-600 mb-4">Denda terlambat: <strong>Rp {{ number_format($selectedLoan->days_overdue * 500, 0, ',', '.') }}</strong></p>
-                @else
-                    <p class="text-gray-600 mb-4">Tidak ada denda.</p>
-                @endif
-                <div class="flex justify-end gap-2">
-                    <button wire:click="$set('showConfirmModal', false)" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Batal</button>
-                    <button wire:click="processReturn" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-700">Ya, Kembalikan</button>
-                </div>
+                <form action="{{ route('loans.return.store') }}" method="POST" onsubmit="return confirm('Yakin ingin mengembalikan buku ini?')">
+                    @csrf
+                    <input type="hidden" name="loan_id" value="{{ $selectedLoan->id }}">
+                    <button type="submit" class="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-700 font-bold">
+                        Proses Pengembalian
+                    </button>
+                </form>
             </div>
         </div>
     @endif
