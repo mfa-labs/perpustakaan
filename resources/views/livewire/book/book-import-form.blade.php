@@ -5,21 +5,7 @@
         <p class="text-gray-500 text-sm mt-1">Upload file CSV untuk menambah buku secara massal</p>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-50 border border-green-200 rounded-xl p-6 mb-6">
-            <div class="flex items-center gap-3">
-                <span class="text-3xl">✅</span>
-                <div>
-                    <h3 class="font-semibold text-green-900">Import Selesai!</h3>
-                    <p class="text-sm text-green-700">{{ session('success') }}</p>
-                </div>
-            </div>
-            <a href="{{ route(auth()->user()->isAdmin() ? 'admin.books.index' : 'pustakawan.books.index') }}"
-                class="inline-block mt-3 text-sm font-medium text-green-700 hover:text-green-900">
-                ← Lihat Daftar Buku
-            </a>
-        </div>
-    @elseif(session('error'))
+    @if(session('error'))
         <div class="bg-red-50 border border-red-200 rounded-xl p-6 mb-6">
             <div class="flex items-center gap-3">
                 <span class="text-3xl">❌</span>

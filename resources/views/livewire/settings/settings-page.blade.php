@@ -4,10 +4,6 @@
         <p class="text-gray-500 text-sm mt-1">Kelola pengaturan perpustakaan</p>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-4">{{ session('success') }}</div>
-    @endif
-
     <form wire:submit.prevent="save" class="space-y-6">
         <!-- Identitas -->
         <div class="bg-white rounded-xl shadow-sm p-6">

@@ -4,10 +4,6 @@
         <a href="{{ route('admin.announcements.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Tambah Pengumuman</a>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-4">{{ session('success') }}</div>
-    @endif
-
     <div class="bg-white rounded-xl shadow-sm mb-4">
         <div class="p-4">
             <input type="text" wire:model.live="search" placeholder="Cari pengumuman..."

@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanReturnController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportLoanHistoryController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
@@ -75,6 +77,11 @@ Route::post('/logout', function () {
     return redirect('/');
 })->name('logout');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/ganti-password', [ProfileController::class, 'showChangePassword'])->name('profile.change-password');
+    Route::put('/ganti-password', [ProfileController::class, 'updatePassword'])->name('profile.update-password');
+});
+
 Route::post('/loans', [LoanController::class, 'store'])->name('loans.store');
 Route::post('/loans/return', [LoanReturnController::class, 'store'])->name('loans.return.store');
 
@@ -87,6 +94,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/books', [BookController::class, 'store'])->name('books.store');
     Route::put('/books/{id}', [BookController::class, 'update'])->name('books.update');
     Route::get('/categories', CategoryList::class)->name('categories.index');
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     Route::get('/loans', LoanList::class)->name('loans.index');
     Route::get('/loans/create', LoanProcess::class)->name('loans.create');
     Route::get('/loans/return', LoanReturn::class)->name('loans.return');
@@ -170,6 +180,9 @@ Route::prefix('pustakawan')->name('pustakawan.')->middleware(['auth', 'role:pust
     Route::post('/books', [BookController::class, 'store'])->name('books.store');
     Route::put('/books/{id}', [BookController::class, 'update'])->name('books.update');
     Route::get('/categories', CategoryList::class)->name('categories.index');
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     Route::get('/loans', LoanList::class)->name('loans.index');
     Route::get('/loans/create', LoanProcess::class)->name('loans.create');
     Route::get('/loans/return', LoanReturn::class)->name('loans.return');

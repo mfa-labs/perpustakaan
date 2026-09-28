@@ -29,13 +29,10 @@ class CategoryCrudTest extends TestCase
     {
         $this->actingAs($this->createAdmin());
 
-        Livewire::test(CategoryList::class)
-            ->call('openForm')
-            ->assertSet('showForm', true)
-            ->set('name', 'Sains')
-            ->set('description', 'Buku sains populer')
-            ->call('save')
-            ->assertSet('showForm', false);
+        $this->post(route('admin.categories.store'), [
+            'name' => 'Sains',
+            'description' => 'Buku sains populer',
+        ])->assertRedirect(route('admin.categories.index'));
 
         $this->assertDatabaseHas('categories', ['name' => 'Sains']);
     }
@@ -45,11 +42,10 @@ class CategoryCrudTest extends TestCase
         $this->actingAs($this->createAdmin());
         $cat = Category::create(['name' => 'Fiksi']);
 
-        Livewire::test(CategoryList::class)
-            ->call('openForm', $cat->id)
-            ->assertSet('name', 'Fiksi')
-            ->set('name', 'Fiksi & Novel')
-            ->call('save');
+        $this->put(route('admin.categories.update', $cat->id), [
+            'name' => 'Fiksi & Novel',
+            'description' => null,
+        ])->assertRedirect(route('admin.categories.index'));
 
         $this->assertDatabaseHas('categories', ['id' => $cat->id, 'name' => 'Fiksi & Novel']);
     }
@@ -59,11 +55,8 @@ class CategoryCrudTest extends TestCase
         $this->actingAs($this->createAdmin());
         $cat = Category::create(['name' => 'Fiksi']);
 
-        Livewire::test(CategoryList::class)
-            ->call('confirmDelete', $cat->id)
-            ->assertSet('showDeleteModal', true)
-            ->call('delete')
-            ->assertSet('showDeleteModal', false);
+        $this->delete(route('admin.categories.destroy', $cat->id))
+            ->assertRedirect(route('admin.categories.index'));
 
         $this->assertDatabaseMissing('categories', ['id' => $cat->id]);
     }
@@ -72,10 +65,8 @@ class CategoryCrudTest extends TestCase
     {
         $this->actingAs($this->createAdmin());
 
-        Livewire::test(CategoryList::class)
-            ->call('openForm')
-            ->set('name', '')
-            ->call('save')
-            ->assertHasErrors('name');
+        $this->post(route('admin.categories.store'), [
+            'name' => '',
+        ])->assertSessionHasErrors('name');
     }
 }

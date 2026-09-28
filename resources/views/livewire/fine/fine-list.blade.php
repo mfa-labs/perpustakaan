@@ -7,10 +7,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">{{ session('success') }}</div>
-    @endif
-
     <!-- Total Unpaid -->
     <div class="bg-red-50 border border-red-200 p-4 rounded-lg mb-4">
         <div class="text-sm text-red-600">Total Denda Belum Lunas</div>
