@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Pengumuman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+        <form id="announcement-form" class="rounded-xl bg-white p-6 shadow-sm">
+            <div class="space-y-4">
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Judul</label>
+                    <input id="title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Isi</label>
+                    <textarea id="content" rows="10" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    <p class="mt-1 text-xs text-slate-400">Mendukung format Markdown.</p>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input id="is_published" type="checkbox" class="rounded border-slate-300"> Publikasikan sekarang
+                </label>
+            </div>
+            <div class="mt-6 flex items-center gap-3">
+                <button id="submit" type="submit" class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Simpan</button>
+                <a href="/app/announcements" class="text-sm text-slate-500 hover:underline">Batal</a>
+            </div>
+        </form>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Form Pengumuman',
+            active: 'announcements',
+            onReady: function () {
+                var match = window.location.pathname.match(/\/app\/announcements\/(\d+)\/edit/);
+                var id = match ? match[1] : null;
+                var errorBox = ui.el('errors');
+
+                if (id) {
+                    api.get('/api/announcements/' + id).then(function (item) {
+                        ui.el('title').value = item.title || '';
+                        ui.el('content').value = item.content || '';
+                        ui.el('is_published').checked = !!item.is_published;
+                    }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                }
+
+                ui.el('announcement-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errorBox.classList.add('hidden');
+                    var payload = {
+                        title: ui.el('title').value,
+                        content: ui.el('content').value,
+                        is_published: ui.el('is_published').checked
+                    };
+                    var promise = id
+                        ? api.put('/api/announcements/' + id, payload)
+                        : api.post('/api/announcements', payload);
+                    promise.then(function () {
+                        window.location.href = '/app/announcements';
+                    }).catch(function (err) {
+                        errorBox.textContent = ui.errors(err).join(' ');
+                        errorBox.classList.remove('hidden');
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

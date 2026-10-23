@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pengaturan — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+        <form id="settings-form" class="space-y-6">
+            <section class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Identitas</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Nama Sekolah</span>
+                        <input id="school_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Nama Perpustakaan</span>
+                        <input id="library_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm sm:col-span-2"><span class="mb-1 block text-slate-600">Alamat</span>
+                        <input id="address" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Telepon</span>
+                        <input id="phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Email</span>
+                        <input id="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Jam Buka Senin-Jumat</span>
+                        <input id="opening_hours_weekday" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Jam Buka Sabtu</span>
+                        <input id="opening_hours_saturday" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                </div>
+            </section>
+
+            <section class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Aturan Peminjaman</h2>
+                <div class="grid gap-4 sm:grid-cols-4">
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Maks. Buku</span>
+                        <input id="max_borrow" type="number" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Masa Pinjam (hari)</span>
+                        <input id="loan_days" type="number" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Denda / Hari</span>
+                        <input id="fine_per_day" type="number" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Maks. Perpanjangan</span>
+                        <input id="max_extension" type="number" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label>
+                </div>
+            </section>
+
+            <section class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Konten Halaman Publik</h2>
+                <div class="space-y-4">
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">SOP (Markdown)</span>
+                        <textarea id="sop_content" rows="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Tentang / Profil (Markdown)</span>
+                        <textarea id="about_content" rows="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
+                </div>
+            </section>
+
+            <section class="rounded-xl bg-white p-6 shadow-sm" x-data="{}">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-slate-700">FAQ</h2>
+                    <button type="button" id="add-faq" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-600">+ Tambah Pertanyaan</button>
+                </div>
+                <div id="faq-items" class="space-y-3"></div>
+            </section>
+
+            <div class="flex items-center gap-3">
+                <button id="submit" type="submit" class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Simpan Pengaturan</button>
+            </div>
+        </form>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        var SCALAR_KEYS = ['school_name', 'library_name', 'address', 'phone', 'email',
+            'opening_hours_weekday', 'opening_hours_saturday', 'max_borrow', 'loan_days',
+            'fine_per_day', 'max_extension', 'sop_content', 'about_content'];
+        var faqItems = [];
+
+        App.mount({
+            title: 'Pengaturan',
+            active: 'settings',
+            onReady: function () {
+                api.get('/api/settings').then(function (settings) {
+                    SCALAR_KEYS.forEach(function (key) {
+                        var node = ui.el(key);
+                        if (node && settings[key] !== undefined) node.value = settings[key];
+                    });
+                    try {
+                        faqItems = JSON.parse(settings.faq_content || '[]') || [];
+                    } catch (e) {
+                        faqItems = [];
+                    }
+                    renderFaq();
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+
+                ui.el('add-faq').addEventListener('click', function () {
+                    faqItems.push({ question: '', answer: '' });
+                    renderFaq();
+                });
+            }
+        });
+
+        function renderFaq() {
+            ui.setHtml('faq-items', faqItems.map(function (item, index) {
+                return '<div class="rounded-lg border border-slate-200 p-3">' +
+                    '<input data-faq-q="' + index + '" placeholder="Pertanyaan" value="' + App.escapeHtml(item.question || '') + '" class="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">' +
+                    '<textarea data-faq-a="' + index + '" rows="2" placeholder="Jawaban" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">' + App.escapeHtml(item.answer || '') + '</textarea>' +
+                    '<button type="button" data-faq-remove="' + index + '" class="mt-2 text-xs text-rose-600">Hapus</button></div>';
+            }).join('') || '<p class="text-sm text-slate-400">Belum ada FAQ.</p>');
+
+            document.querySelectorAll('[data-faq-q]').forEach(function (node) {
+                node.addEventListener('input', function () { faqItems[parseInt(node.getAttribute('data-faq-q'), 10)].question = node.value; });
+            });
+            document.querySelectorAll('[data-faq-a]').forEach(function (node) {
+                node.addEventListener('input', function () { faqItems[parseInt(node.getAttribute('data-faq-a'), 10)].answer = node.value; });
+            });
+            document.querySelectorAll('[data-faq-remove]').forEach(function (node) {
+                node.addEventListener('click', function () {
+                    faqItems.splice(parseInt(node.getAttribute('data-faq-remove'), 10), 1);
+                    renderFaq();
+                });
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            // The form handler is attached once the shell is mounted.
+        });
+
+        document.addEventListener('submit', function (event) {
+            if (event.target.id !== 'settings-form') return;
+            event.preventDefault();
+            var payload = { faq_items: faqItems };
+            SCALAR_KEYS.forEach(function (key) {
+                var node = ui.el(key);
+                if (node) payload[key] = node.value;
+            });
+            api.put('/api/settings', payload).then(function () {
+                App.flash('Pengaturan berhasil disimpan.');
+            }).catch(function (err) {
+                var box = ui.el('errors');
+                box.textContent = ui.errors(err).join(' ');
+                box.classList.remove('hidden');
+            });
+        });
+    </script>
+</body>
+</html>

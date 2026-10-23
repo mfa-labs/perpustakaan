@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Profil — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <section class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 px-8 py-10 text-white">
+            <h1 id="library-name" class="text-3xl font-bold">Perpustakaan</h1>
+            <p id="school-name" class="mt-2 text-emerald-50"></p>
+        </section>
+        <div id="sections" class="mt-8 grid gap-6 lg:grid-cols-2"></div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'profil',
+            onReady: function (settings) {
+                document.getElementById('library-name').textContent = settings.library_name || 'Perpustakaan';
+                document.getElementById('school-name').textContent = settings.school_name || '';
+
+                api.get('/api/public/profil').then(function (data) {
+                    var sections = data.sections || [];
+                    ui.setHtml('sections', sections.map(function (section) {
+                        return '<div class="rounded-xl bg-white p-6 shadow-sm">' +
+                            '<h2 class="mb-3 flex items-center gap-2 text-base font-semibold text-slate-800">' +
+                                '<span>' + section.icon + '</span>' + App.escapeHtml(section.title) + '</h2>' +
+                            '<ul class="space-y-2 text-sm text-slate-600">' +
+                                section.items.map(function (item) {
+                                    return '<li>' + App.escapeHtml(item) + '</li>';
+                                }).join('') +
+                            '</ul></div>';
+                    }).join('') || '<p class="text-sm text-slate-400">Belum ada konten profil.</p>');
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

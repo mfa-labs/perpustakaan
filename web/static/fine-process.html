@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Proses Denda — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="max-w-lg rounded-xl bg-white p-6 shadow-sm">
+            <div id="form-errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+            <form id="search-form" class="flex gap-2">
+                <input id="fine-id" type="number" min="1" placeholder="ID Denda" required
+                    class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Cari</button>
+            </form>
+            <div id="detail" class="mt-5"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Proses Pembayaran Denda',
+            active: 'fines',
+            onReady: function () {
+                var errorBox = ui.el('form-errors');
+
+                function showError(message) {
+                    errorBox.textContent = message;
+                    errorBox.classList.remove('hidden');
+                }
+
+                function load(id) {
+                    errorBox.classList.add('hidden');
+                    api.get('/api/fines/' + id).then(function (fine) {
+                        var title = fine.loan && fine.loan.book ? fine.loan.book.title : '-';
+                        ui.setHtml('detail',
+                            '<dl class="space-y-2 text-sm">' +
+                            '<div class="flex justify-between"><dt class="text-slate-400">Siswa</dt><dd class="font-medium text-slate-800">' + App.escapeHtml(fine.user ? fine.user.name : '-') + '</dd></div>' +
+                            '<div class="flex justify-between"><dt class="text-slate-400">Buku</dt><dd class="text-slate-600">' + App.escapeHtml(title) + '</dd></div>' +
+                            '<div class="flex justify-between"><dt class="text-slate-400">Jumlah</dt><dd class="font-semibold text-slate-900">' + api.formatRupiah(fine.amount) + '</dd></div>' +
+                            '<div class="flex justify-between"><dt class="text-slate-400">Status</dt><dd>' + ui.badge(fine.paid ? 'Lunas' : 'Belum Lunas', fine.paid ? 'green' : 'red') + '</dd></div>' +
+                            '</dl>' +
+                            (fine.paid ? '' :
+                                '<button id="pay-btn" type="button" class="mt-5 w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Tandai Lunas</button>'));
+                        if (!fine.paid) {
+                            ui.el('pay-btn').addEventListener('click', function () { pay(fine); });
+                        }
+                    }).catch(function (err) {
+                        ui.setHtml('detail', '');
+                        showError(ui.firstError(err));
+                    });
+                }
+
+                function pay(fine) {
+                    if (!window.confirm('Tandai denda ini sebagai lunas?')) return;
+                    api.post('/api/fines/' + fine.id + '/pay').then(function () {
+                        App.flash('Denda berhasil dilunasi.');
+                        window.location.href = '/app/fines';
+                    }).catch(function (err) { showError(ui.firstError(err)); });
+                }
+
+                ui.el('search-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    load(ui.el('fine-id').value);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

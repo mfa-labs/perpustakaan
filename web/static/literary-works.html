@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Karya Sastra — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+                <input id="search" type="search" placeholder="Cari karya…" class="min-w-48 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="category" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua Jenis</option>
+                    <option value="cerpen">Cerpen</option>
+                    <option value="puisi">Puisi</option>
+                    <option value="esai">Esai</option>
+                    <option value="review_buku">Review Buku</option>
+                    <option value="artikel">Artikel</option>
+                    <option value="lainnya">Lainnya</option>
+                </select>
+                <select id="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua Status</option>
+                    <option value="approved">Disetujui</option>
+                    <option value="pending">Menunggu</option>
+                </select>
+                <a href="/app/literary-works/create" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">+ Tambah Karya</a>
+            </div>
+            <div id="cards" class="grid gap-4 p-4 sm:grid-cols-2"></div>
+            <div id="pagination" class="px-4 pb-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Karya Sastra',
+            active: 'literary-works',
+            onReady: function () {
+                var state = { page: 1, search: '', category: '', status: '' };
+
+                function load() {
+                    return api.get('/api/literary-works', {
+                        page: state.page, search: state.search, category: state.category, status: state.status, per_page: 10
+                    }).then(function (res) {
+                        if (!res.data.length) {
+                            ui.setHtml('cards', '<p class="text-sm text-slate-400">Belum ada data.</p>');
+                        } else {
+                            ui.setHtml('cards', res.data.map(function (work) {
+                                return '<div class="rounded-xl border border-slate-100 p-4">' +
+                                    '<div class="mb-2 flex flex-wrap items-center gap-2">' + ui.badge(work.category, 'slate') +
+                                        ui.badge(work.is_approved ? 'Disetujui' : 'Menunggu', work.is_approved ? 'green' : 'amber') +
+                                        (work.is_featured ? ui.badge('Unggulan', 'blue') : '') + '</div>' +
+                                    '<p class="text-sm font-semibold text-slate-800">' + App.escapeHtml(work.title) + '</p>' +
+                                    '<p class="mt-1 text-xs text-slate-400">' + App.escapeHtml(work.author_name) +
+                                        (work.author_class ? ' · ' + App.escapeHtml(work.author_class) : '') + '</p>' +
+                                    '<p class="mt-2 line-clamp-2 text-xs text-slate-500">' + App.escapeHtml(work.excerpt || '') + '</p>' +
+                                    '<div class="mt-3 flex flex-wrap gap-2 text-xs">' +
+                                        (work.is_approved
+                                            ? '<button type="button" data-reject="' + work.id + '" class="rounded border border-slate-300 px-2 py-1 text-slate-600">Tolak</button>'
+                                            : '<button type="button" data-approve="' + work.id + '" class="rounded bg-emerald-600 px-2 py-1 text-white">Setujui</button>') +
+                                        '<button type="button" data-feature="' + work.id + '" class="rounded border border-slate-300 px-2 py-1 text-slate-600">' +
+                                            (work.is_featured ? 'Batal Unggulan' : 'Jadikan Unggulan') + '</button>' +
+                                        '<a href="/app/literary-works/' + work.id + '/edit" class="rounded border border-slate-300 px-2 py-1 text-slate-600">Edit</a>' +
+                                        '<button type="button" data-delete="' + work.id + '" class="rounded border border-rose-200 px-2 py-1 text-rose-600">Hapus</button>' +
+                                    '</div></div>';
+                            }).join(''));
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        bind();
+                    });
+                }
+
+                function bind() {
+                    document.querySelectorAll('[data-approve]').forEach(function (b) {
+                        b.addEventListener('click', function () { action(b.getAttribute('data-approve'), 'approve', 'Karya disetujui.'); });
+                    });
+                    document.querySelectorAll('[data-reject]').forEach(function (b) {
+                        b.addEventListener('click', function () { action(b.getAttribute('data-reject'), 'reject', 'Karya ditolak.'); });
+                    });
+                    document.querySelectorAll('[data-feature]').forEach(function (b) {
+                        b.addEventListener('click', function () { action(b.getAttribute('data-feature'), 'feature', 'Unggulan diperbarui.'); });
+                    });
+                    document.querySelectorAll('[data-delete]').forEach(function (b) {
+                        b.addEventListener('click', function () {
+                            if (!window.confirm('Hapus karya ini?')) return;
+                            api.del('/api/literary-works/' + b.getAttribute('data-delete')).then(function () {
+                                App.flash('Karya dihapus.'); load();
+                            }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                        });
+                    });
+                }
+
+                function action(id, verb, message) {
+                    api.post('/api/literary-works/' + id + '/' + verb).then(function () {
+                        App.flash(message); load();
+                    }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('category').addEventListener('change', function (e) { state.category = e.target.value; state.page = 1; load(); });
+                ui.el('status').addEventListener('change', function (e) { state.status = e.target.value; state.page = 1; load(); });
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

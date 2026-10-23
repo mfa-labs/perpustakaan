@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Peminjaman Saya — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="flex items-center gap-3 border-b border-slate-200 p-4">
+                <select id="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua</option>
+                    <option value="active">Aktif</option>
+                    <option value="returned">Dikembalikan</option>
+                </select>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">Buku</th>
+                            <th class="px-4 py-3">Pinjam</th>
+                            <th class="px-4 py-3">Jatuh Tempo</th>
+                            <th class="px-4 py-3">Kembali</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Denda</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="p-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Peminjaman Saya',
+            active: 'my-loans',
+            onReady: function () {
+                var state = { page: 1, status: '' };
+
+                function load() {
+                    return api.get('/api/loans/mine', { page: state.page, status: state.status, per_page: 10 })
+                        .then(function (res) {
+                            var rows = ui.el('rows');
+                            if (!res.data.length) {
+                                rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data.</td></tr>';
+                            } else {
+                                rows.innerHTML = res.data.map(function (loan) {
+                                    var status = loan.status === 'returned'
+                                        ? ui.badge('Dikembalikan', 'slate')
+                                        : (loan.is_overdue ? ui.badge('Terlambat ' + loan.days_overdue + ' hari', 'red') : ui.badge('Aktif', 'green'));
+                                    var fine = loan.fine
+                                        ? (api.formatRupiah(loan.fine.amount) + ' ' + (loan.fine.paid ? '(Lunas)' : '(Belum)'))
+                                        : '-';
+                                    return '<tr>' +
+                                        '<td class="px-4 py-3 font-medium text-slate-800">' + App.escapeHtml(loan.book ? loan.book.title : '-') + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + api.formatDate(loan.loan_date) + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + api.formatDate(loan.due_date) + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + (loan.return_date ? api.formatDate(loan.return_date) : '-') + '</td>' +
+                                        '<td class="px-4 py-3">' + status + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-600">' + fine + '</td></tr>';
+                                }).join('');
+                            }
+                            ui.setHtml('pagination', ui.pagination(res.meta));
+                            ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        });
+                }
+
+                ui.el('status').addEventListener('change', function (event) {
+                    state.status = event.target.value; state.page = 1; load();
+                });
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

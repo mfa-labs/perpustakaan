@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Inventaris — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="space-y-4">
+            <div id="stats"></div>
+            <div class="rounded-xl bg-white shadow-sm">
+                <div id="filters" class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4"></div>
+                <div id="table"></div>
+                <div id="pagination" class="p-4"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/reports.js"></script>
+    <script>
+        App.mount({
+            title: 'Laporan Inventaris',
+            active: 'reports-loans',
+            onReady: function () {
+                reports.mount({
+                    endpoint: '/api/reports/inventory',
+                    filters: [
+                        { name: 'search', type: 'search', placeholder: 'Cari judul, pengarang, ISBN…' },
+                        { name: 'stock', type: 'select', options: [
+                            { value: '', label: 'Semua Stok' },
+                            { value: 'available', label: 'Tersedia' },
+                            { value: 'empty', label: 'Habis' }
+                        ] }
+                    ],
+                    render: function (data) {
+                        return {
+                            stats: reports.statCards([
+                                { label: 'Judul', value: data.stats.total },
+                                { label: 'Eksemplar', value: data.stats.total_copies },
+                                { label: 'Tersedia', value: data.stats.available },
+                                { label: 'Habis', value: data.stats.empty }
+                            ]),
+                            table: reports.table(
+                                ['Judul', 'Pengarang', 'Kategori', 'ISBN', 'Stok'],
+                                data.data.map(function (book) {
+                                    return [
+                                        App.escapeHtml(book.title),
+                                        App.escapeHtml(book.author),
+                                        App.escapeHtml(book.category ? book.category.name : '-'),
+                                        '<span class="font-mono text-xs">' + App.escapeHtml(book.isbn) + '</span>',
+                                        ui.badge(book.stock + ' tersedia', book.stock > 0 ? 'green' : 'red')
+                                    ];
+                                })
+                            ),
+                            meta: data.meta
+                        };
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

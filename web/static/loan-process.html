@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Proses Peminjaman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="grid gap-6 lg:grid-cols-2">
+            <section class="rounded-xl bg-white p-6 shadow-sm">
+                <div class="mb-3 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">1</span>
+                    <h2 class="text-sm font-semibold text-slate-700">Pilih Anggota</h2>
+                </div>
+                <label class="mb-1 block text-xs text-slate-500">Cari nama atau NISN</label>
+                <div id="siswa-picker"></div>
+                <p id="siswa-note" class="mt-2 text-xs text-slate-400">Belum ada anggota dipilih.</p>
+            </section>
+
+            <section class="rounded-xl bg-white p-6 shadow-sm">
+                <div class="mb-3 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">2</span>
+                    <h2 class="text-sm font-semibold text-slate-700">Pilih Buku</h2>
+                </div>
+                <label class="mb-1 block text-xs text-slate-500">Dapat memilih lebih dari satu buku</label>
+                <div id="book-picker"></div>
+                <p id="book-note" class="mt-2 text-xs text-slate-400">Belum ada buku dipilih.</p>
+            </section>
+        </div>
+
+        <div id="errors" class="mt-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+
+        <div class="mt-6 flex items-center gap-3">
+            <button id="submit" type="button"
+                class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+                Proses Peminjaman
+            </button>
+            <a href="/app/loans" class="text-sm text-slate-500 hover:underline">Batal</a>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/searchselect.js"></script>
+    <script>
+        App.mount({
+            title: 'Proses Peminjaman',
+            active: 'loans',
+            onReady: function () {
+                var errorBox = ui.el('errors');
+                var submit = ui.el('submit');
+                var limits = { maxBorrow: 3, loanDays: 7 };
+
+                var siswaPicker = new SearchSelect(ui.el('siswa-picker'), {
+                    placeholder: 'Cari siswa berdasarkan nama atau NISN…',
+                    searchPlaceholder: 'Ketik nama atau NISN…',
+                    onChange: updateSummary
+                });
+                var bookPicker = new SearchSelect(ui.el('book-picker'), {
+                    multiple: true,
+                    placeholder: 'Cari buku yang akan dipinjam…',
+                    searchPlaceholder: 'Ketik judul, pengarang, atau ISBN…',
+                    onChange: updateSummary
+                });
+
+                function updateSummary() {
+                    var siswa = siswaPicker.getValue();
+                    var books = bookPicker.getValue();
+
+                    if (!siswa) {
+                        ui.el('siswa-note').textContent = 'Belum ada anggota dipilih.';
+                    } else {
+                        var label = siswaPicker.labelFor(siswa);
+                        ui.el('siswa-note').textContent = 'Dipilih: ' + label +
+                            ' · maksimal ' + limits.maxBorrow + ' buku per anggota.';
+                    }
+
+                    if (!books.length) {
+                        ui.el('book-note').textContent = 'Belum ada buku dipilih.';
+                    } else {
+                        var extra = books.length > limits.maxBorrow
+                            ? ' · melebihi batas ' + limits.maxBorrow + ' buku'
+                            : '';
+                        ui.el('book-note').textContent = books.length + ' buku dipilih' +
+                            ' · masa pinjam ' + limits.loanDays + ' hari' + extra;
+                    }
+                }
+
+                function showError(message) {
+                    errorBox.textContent = message;
+                    errorBox.classList.remove('hidden');
+                }
+
+                Promise.all([
+                    api.get('/api/users', { role: 'siswa', per_page: 200 }),
+                    api.get('/api/books', { available: 1, per_page: 500 }),
+                    api.get('/api/settings')
+                ]).then(function (results) {
+                    var students = results[0].data || [];
+                    siswaPicker.setOptions(students.map(function (user) {
+                        return {
+                            id: user.id,
+                            label: user.name,
+                            hint: user.nisn ? 'NISN ' + user.nisn : user.email,
+                            search: (user.nisn || '') + ' ' + user.email
+                        };
+                    }));
+
+                    var books = results[1].data || [];
+                    bookPicker.setOptions(books.map(function (book) {
+                        return {
+                            id: book.id,
+                            label: book.title + ' — tersedia ' + book.available_stock,
+                            hint: book.author + ' · ' + book.publisher +
+                                (book.category ? ' · ' + book.category.name : ''),
+                            search: book.isbn
+                        };
+                    }));
+
+                    var settings = results[2] || {};
+                    limits.maxBorrow = parseInt(settings.max_borrow || '3', 10) || 3;
+                    limits.loanDays = parseInt(settings.loan_days || '7', 10) || 7;
+                    updateSummary();
+
+                    if (!students.length) {
+                        App.flash('Belum ada data siswa untuk dipinjamkan.', 'error');
+                    }
+                    if (!books.length) {
+                        App.flash('Tidak ada buku yang tersedia saat ini.', 'error');
+                    }
+                }).catch(function (err) {
+                    showError(ui.firstError(err));
+                });
+
+                submit.addEventListener('click', function () {
+                    errorBox.classList.add('hidden');
+
+                    var siswaId = siswaPicker.getValue();
+                    var bookIds = bookPicker.getValue();
+
+                    if (!siswaId) {
+                        showError('Pilih anggota terlebih dahulu.');
+                        return;
+                    }
+                    if (!bookIds.length) {
+                        showError('Pilih minimal satu buku.');
+                        return;
+                    }
+
+                    submit.disabled = true;
+                    submit.textContent = 'Memproses…';
+
+                    api.post('/api/loans', { siswaId: siswaId, bookIds: bookIds })
+                        .then(function (res) {
+                            var due = res.data && res.data.length ? res.data[0].due_date : null;
+                            App.flash('Berhasil meminjam ' + res.count + ' buku.' +
+                                (due ? ' Jatuh tempo ' + api.formatDate(due) + '.' : ''));
+                            window.location.href = '/app/loans';
+                        })
+                        .catch(function (err) {
+                            showError(ui.errors(err).join(' '));
+                        })
+                        .then(function () {
+                            submit.disabled = false;
+                            submit.textContent = 'Proses Peminjaman';
+                        });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

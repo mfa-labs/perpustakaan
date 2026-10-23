@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Buku — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="form-errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+        <form id="book-form" enctype="multipart/form-data" class="rounded-xl bg-white p-6 shadow-sm">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Judul</label>
+                    <input name="title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Pengarang</label>
+                    <input name="author" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Penerbit</label>
+                    <input name="publisher" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Tahun</label>
+                    <input name="year" type="number" min="1900" max="2030" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">ISBN</label>
+                    <input name="isbn" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Kategori</label>
+                    <select name="categoryId" id="categoryId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Bahasa</label>
+                    <input name="language" value="Indonesia" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Edisi</label>
+                    <input name="edition" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Jumlah Halaman</label>
+                    <input name="page_count" type="number" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Stok</label>
+                    <input name="stock" type="number" min="0" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Cover</label>
+                    <input name="coverImage" type="file" accept="image/*" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <p class="mt-1 text-xs text-slate-400">Maksimal 2 MB. Biarkan kosong untuk mempertahankan cover lama.</p>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Sinopsis</label>
+                    <textarea name="synopsis" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center gap-3">
+                <button id="submit" type="submit" class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">Simpan</button>
+                <a href="/app/books" class="text-sm text-slate-500 hover:underline">Batal</a>
+            </div>
+        </form>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Form Buku',
+            active: 'books',
+            onReady: function () {
+                var editMatch = window.location.pathname.match(/\/app\/books\/(\d+)\/edit/);
+                var bookId = editMatch ? editMatch[1] : null;
+                var form = ui.el('book-form');
+                var errorBox = ui.el('form-errors');
+                var submit = ui.el('submit');
+
+                api.get('/api/categories', { per_page: 500 }).then(function (res) {
+                    var select = ui.el('categoryId');
+                    (res.data || []).forEach(function (category) {
+                        var option = document.createElement('option');
+                        option.value = category.id;
+                        option.textContent = category.name;
+                        select.appendChild(option);
+                    });
+                    if (bookId) return loadBook(select);
+                }).catch(showErrors);
+
+                function loadBook(select) {
+                    return api.get('/api/books/' + bookId).then(function (book) {
+                        form.title.value = book.title || '';
+                        form.author.value = book.author || '';
+                        form.publisher.value = book.publisher || '';
+                        form.year.value = book.year || '';
+                        form.isbn.value = book.isbn || '';
+                        form.language.value = book.language || 'Indonesia';
+                        form.edition.value = book.edition || '';
+                        form.page_count.value = book.page_count || '';
+                        form.stock.value = book.stock;
+                        form.synopsis.value = book.synopsis || '';
+                        if (book.category) select.value = book.category.id;
+                    });
+                }
+
+                function showErrors(err) {
+                    errorBox.textContent = ui.errors(err).join(' ');
+                    errorBox.classList.remove('hidden');
+                }
+
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errorBox.classList.add('hidden');
+                    submit.disabled = true;
+                    submit.textContent = 'Menyimpan…';
+
+                    var data = new FormData(form);
+                    var promise = bookId
+                        ? api.put('/api/books/' + bookId, data)
+                        : api.post('/api/books', data);
+
+                    promise.then(function () {
+                        window.location.href = '/app/books';
+                    }).catch(showErrors).then(function () {
+                        submit.disabled = false;
+                        submit.textContent = 'Simpan';
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

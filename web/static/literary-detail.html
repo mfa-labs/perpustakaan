@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Karya — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <a href="/pojok-literasi" class="mb-4 inline-block text-sm text-emerald-600">← Kembali ke Pojok Literasi</a>
+        <article id="work" class="rounded-xl bg-white p-8 shadow-sm"></article>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'literary',
+            onReady: function () {
+                var id = window.location.pathname.split('/').pop();
+                api.get('/api/public/literary-works/' + id).then(function (work) {
+                    ui.setHtml('work',
+                        '<div class="mb-4 flex items-center gap-2">' + ui.badge(work.category, 'slate') +
+                        (work.is_featured ? ui.badge('Unggulan', 'green') : '') + '</div>' +
+                        '<h1 class="text-2xl font-bold text-slate-900">' + App.escapeHtml(work.title) + '</h1>' +
+                        '<p class="mt-2 text-sm text-slate-500">' + App.escapeHtml(work.author_name) +
+                        (work.author_class ? ' · ' + App.escapeHtml(work.author_class) : '') +
+                        (work.published_at ? ' · ' + api.formatDate(work.published_at) : '') + '</p>' +
+                        '<div class="prose mt-6 whitespace-pre-line text-slate-700">' + App.escapeHtml(work.content) + '</div>');
+                }).catch(function (err) {
+                    ui.setHtml('work', '<p class="text-sm text-rose-600">' + App.escapeHtml(ui.firstError(err)) + '</p>');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Statistik — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div class="mb-8">
+            <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">Statistik Perpustakaan</h1>
+            <p class="mt-2 text-sm text-slate-500">Ringkasan koleksi, kunjungan, dan aktivitas peminjaman.</p>
+        </div>
+
+        <div id="collection" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+        <div id="activity" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-3">
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Kunjungan Web (7 Hari)</h2>
+                <div id="page-chart" class="space-y-2"></div>
+            </div>
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Kunjungan Perpustakaan (7 Hari)</h2>
+                <div id="visit-chart" class="space-y-2"></div>
+            </div>
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Peminjaman (7 Hari)</h2>
+                <div id="loan-chart" class="space-y-2"></div>
+            </div>
+        </div>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Kategori Populer</h2>
+                <div id="categories" class="space-y-4"></div>
+            </div>
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Buku Terpopuler</h2>
+                <div id="popular-books" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <div class="mt-8 rounded-xl bg-white p-6 shadow-sm">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-700">Buku Terbaru</h2>
+                <a href="/katalog" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Lihat katalog</a>
+            </div>
+            <div id="latest" class="grid gap-x-6 gap-y-3 sm:grid-cols-2"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        var ICONS = {
+            books: '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>',
+            copies: '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>',
+            members: '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
+            categories: '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>'
+        };
+
+        function statCard(label, value, options) {
+            options = options || {};
+            return '<div class="rounded-xl bg-white p-5 shadow-sm">' +
+                '<div class="flex items-start justify-between gap-3">' +
+                    '<p class="text-xs font-medium uppercase tracking-wide text-slate-400">' + label + '</p>' +
+                    (options.icon ? '<span class="shrink-0 text-emerald-500">' + options.icon + '</span>' : '') +
+                '</div>' +
+                '<p class="mt-2 text-3xl font-bold text-slate-900">' + value + '</p>' +
+                (options.sub ? '<p class="mt-1 text-xs text-slate-400">' + options.sub + '</p>' : '') +
+            '</div>';
+        }
+
+        function chart(items, tone) {
+            items = items || [];
+            var fills = { emerald: 'bg-emerald-500', teal: 'bg-teal-500', sky: 'bg-sky-500' };
+            var fill = fills[tone] || fills.emerald;
+            var max = Math.max.apply(null, [1].concat(items.map(function (item) { return item.count; })));
+            return items.map(function (item) {
+                var width = Math.round((item.count / max) * 100);
+                var day = api.formatDate(item.date).replace(/,.*/, '');
+                return '<div class="flex items-center gap-3 text-xs" title="' + api.formatDate(item.date) + ': ' + item.count + '">' +
+                    '<span class="w-16 shrink-0 text-slate-400">' + day + '</span>' +
+                    '<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full ' + fill + '" style="width:' + width + '%"></div></div>' +
+                    '<span class="w-8 text-right font-semibold text-slate-600">' + item.count + '</span></div>';
+            }).join('');
+        }
+
+        function empty(message) {
+            return '<p class="text-sm text-slate-400">' + message + '</p>';
+        }
+
+        Public.mount({
+            active: 'statistik',
+            onReady: function () {
+                api.get('/api/public/statistik').then(function (data) {
+                    var collection = data.collection || {};
+                    ui.setHtml('collection', [
+                        statCard('Judul Buku', collection.books, { icon: ICONS.books, sub: 'Koleksi terdaftar' }),
+                        statCard('Eksemplar', collection.copies, { icon: ICONS.copies, sub: 'Total salinan' }),
+                        statCard('Anggota', collection.members, { icon: ICONS.members, sub: 'Pengguna terdaftar' }),
+                        statCard('Kategori', collection.categories, { icon: ICONS.categories, sub: 'Klasifikasi buku' })
+                    ].join(''));
+
+                    ui.setHtml('activity', [
+                        statCard('Kunjungan Web Hari Ini', data.page_visits.today, { sub: 'Total ' + data.page_visits.total + ' kunjungan' }),
+                        statCard('Kunjungan Perpus Hari Ini', data.visits.today, { sub: 'Total ' + data.visits.total + ' kunjungan' }),
+                        statCard('Peminjaman Aktif', data.loans.active, { sub: 'Dari ' + data.loans.total + ' total peminjaman' })
+                    ].join(''));
+
+                    ui.setHtml('page-chart', chart(data.page_visits.daily, 'emerald'));
+                    ui.setHtml('visit-chart', chart(data.visits.daily, 'teal'));
+                    ui.setHtml('loan-chart', chart(data.loans.daily, 'sky'));
+
+                    var categories = data.popular_categories || [];
+                    var maxCategory = Math.max.apply(null, [1].concat(categories.map(function (item) { return item.count; })));
+                    ui.setHtml('categories', categories.length ? categories.map(function (category) {
+                        var width = Math.round((category.count / maxCategory) * 100);
+                        return '<div>' +
+                            '<div class="flex items-center justify-between gap-3 text-sm">' +
+                                '<span class="text-slate-600">' + App.escapeHtml(category.name) + '</span>' +
+                                ui.badge(category.count + ' buku', 'slate') +
+                            '</div>' +
+                            '<div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-400" style="width:' + width + '%"></div></div>' +
+                        '</div>';
+                    }).join('') : empty('Belum ada data.'));
+
+                    var popular = data.popular_books || [];
+                    ui.setHtml('popular-books', popular.length ? popular.map(function (book) {
+                        return '<a href="/katalog/' + book.id + '" class="flex items-center justify-between gap-3 text-sm transition hover:text-emerald-600">' +
+                            '<span class="min-w-0"><span class="block truncate font-medium text-slate-700">' + App.escapeHtml(book.title) + '</span>' +
+                            '<span class="block truncate text-xs text-slate-400">' + App.escapeHtml(book.author) + '</span></span>' +
+                            ui.badge(book.count + '× dipinjam', 'green') + '</a>';
+                    }).join('') : empty('Belum ada data.'));
+
+                    var latest = data.latest_books || [];
+                    ui.setHtml('latest', latest.length ? latest.map(function (book) {
+                        return '<a href="/katalog/' + book.id + '" class="flex items-center justify-between text-sm transition hover:text-emerald-600">' +
+                            '<span class="truncate text-slate-600">' + App.escapeHtml(book.title) + '</span>' +
+                            '<span class="shrink-0 text-xs text-slate-400">' + book.year + '</span></a>';
+                    }).join('') : empty('Belum ada data.'));
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

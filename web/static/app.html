@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="dashboard" class="space-y-6"></div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        function statCard(label, value, tone) {
+            var tones = { slate: 'text-slate-900', green: 'text-emerald-600', red: 'text-rose-600', amber: 'text-amber-600', blue: 'text-blue-600' };
+            return '<div class="rounded-xl bg-white p-5 shadow-sm">' +
+                '<p class="text-xs font-medium uppercase tracking-wide text-slate-400">' + App.escapeHtml(label) + '</p>' +
+                '<p class="mt-2 text-2xl font-bold ' + (tones[tone] || tones.slate) + '">' + value + '</p></div>';
+        }
+
+        function card(title, inner) {
+            return '<div class="rounded-xl bg-white shadow-sm"><div class="border-b border-slate-100 px-5 py-3">' +
+                '<h2 class="text-sm font-semibold text-slate-700">' + App.escapeHtml(title) + '</h2></div>' +
+                '<div class="p-5">' + inner + '</div></div>';
+        }
+
+        function loanRows(loans) {
+            if (!loans.length) return '<p class="text-sm text-slate-400">Tidak ada data.</p>';
+            return '<div class="space-y-3">' + loans.map(function (loan) {
+                var tone = loan.is_overdue ? 'red' : 'green';
+                var label = loan.is_overdue ? ('Terlambat ' + loan.days_overdue + ' hari') : ('Jatuh tempo ' + api.formatDate(loan.due_date));
+                return '<div class="flex items-center justify-between rounded-lg border border-slate-100 px-4 py-3">' +
+                    '<div><p class="text-sm font-medium text-slate-800">' + App.escapeHtml(loan.book ? loan.book.title : '-') + '</p>' +
+                    '<p class="text-xs text-slate-400">Dipinjam ' + api.formatDate(loan.loan_date) + '</p></div>' +
+                    ui.badge(label, tone) + '</div>';
+            }).join('') + '</div>';
+        }
+
+        App.mount({
+            title: 'Dashboard',
+            active: 'dashboard',
+            onReady: function (user) {
+                api.get('/api/dashboard').then(function (data) {
+                    if (data.role === 'siswa') return renderStudent(data);
+                    renderStaff(data);
+                }).catch(function (err) {
+                    ui.setHtml('dashboard', '<div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">' + App.escapeHtml(ui.firstError(err)) + '</div>');
+                });
+            }
+        });
+
+        function grid(cards) {
+            return '<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">' + cards + '</div>';
+        }
+
+        function renderStaff(data) {
+            var html = grid([
+                statCard('Total Buku', data.total_books, 'slate'),
+                statCard('Total Eksemplar', data.total_copies, 'slate'),
+                statCard('Peminjaman Aktif', data.active_loans, 'green'),
+                statCard('Terlambat', data.overdue_loans, 'red'),
+                statCard('Denda Belum Lunas', api.formatRupiah(data.unpaid_fines), 'amber'),
+                statCard('Pinjam Hari Ini', data.today_loans, 'blue'),
+                statCard('Pinjam 7 Hari', data.weekly_loans, 'blue'),
+                statCard('Kunjungan Hari Ini', data.today_visits, 'blue')
+            ].join(''));
+            if (data.role === 'admin') {
+                html += card('Ringkasan Pengguna',
+                    '<div class="grid gap-4 sm:grid-cols-3 text-center">' +
+                    '<div><p class="text-2xl font-bold text-slate-900">' + data.total_users + '</p><p class="text-xs text-slate-400">Total Pengguna</p></div>' +
+                    '<div><p class="text-2xl font-bold text-slate-900">' + data.active_students + '</p><p class="text-xs text-slate-400">Siswa</p></div>' +
+                    '<div><p class="text-2xl font-bold text-slate-900">' + data.active_librarians + '</p><p class="text-xs text-slate-400">Pustakawan</p></div>' +
+                    '</div>');
+            }
+            var monthly = card('Peminjaman 30 Hari', '<p class="text-3xl font-bold text-slate-900">' + data.monthly_loans + '</p>');
+            ui.setHtml('dashboard', html + monthly);
+        }
+
+        function renderStudent(data) {
+            var html = grid([
+                statCard('Sedang Dipinjam', data.borrowed_count + ' / ' + data.max_borrow, 'blue'),
+                statCard('Jatuh Tempo Dekat', data.due_soon_loans.length, 'amber'),
+                statCard('Terlambat', data.overdue_loans, 'red'),
+                statCard('Denda', api.formatRupiah(data.total_fines), 'amber')
+            ].join(''));
+            html += card('Peminjaman Aktif', loanRows(data.active_loans));
+            html += card('Riwayat Terakhir', loanRows(data.loan_history));
+            ui.setHtml('dashboard', html);
+        }
+    </script>
+</body>
+</html>

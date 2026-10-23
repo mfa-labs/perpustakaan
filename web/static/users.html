@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pengguna — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="grid gap-6 lg:grid-cols-3">
+            <div class="rounded-xl bg-white p-5 shadow-sm lg:col-span-1">
+                <h2 id="form-title" class="mb-4 text-sm font-semibold text-slate-700">Tambah Pengguna</h2>
+                <div id="form-errors" class="mb-3 hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+                <form id="user-form" class="space-y-3">
+                    <input id="name" placeholder="Nama" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <input id="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <input id="nisn" placeholder="NISN (opsional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <select id="role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="siswa">Siswa</option>
+                        <option value="pustakawan">Pustakawan</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <input id="password" type="password" placeholder="Password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <p id="password-note" class="text-xs text-slate-400">Wajib diisi saat menambah pengguna.</p>
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Simpan</button>
+                        <button type="button" id="cancel" class="hidden rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">Batal</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="rounded-xl bg-white shadow-sm lg:col-span-2">
+                <div class="flex flex-wrap gap-3 border-b border-slate-200 p-4">
+                    <input id="search" type="search" placeholder="Cari nama, email, NISN…" class="min-w-48 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <select id="role-filter" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Semua Role</option>
+                        <option value="siswa">Siswa</option>
+                        <option value="pustakawan">Pustakawan</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <a href="/app/users/import" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Import Siswa</a>
+                </div>
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">NISN</th><th class="px-4 py-3">Role</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+                <div id="pagination" class="p-4"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Pengguna',
+            active: 'users',
+            onReady: function () {
+                var state = { page: 1, search: '', role: '', editId: null };
+                var errorBox = ui.el('form-errors');
+
+                function roleTone(role) {
+                    return role === 'admin' ? 'red' : (role === 'pustakawan' ? 'blue' : 'green');
+                }
+
+                function load() {
+                    return api.get('/api/users', {
+                        page: state.page, search: state.search, role: state.role, per_page: 15
+                    }).then(function (res) {
+                        var rows = ui.el('rows');
+                        if (!res.data.length) {
+                            rows.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada data.</td></tr>';
+                        } else {
+                            rows.innerHTML = res.data.map(function (user) {
+                                return '<tr>' +
+                                    '<td class="px-4 py-3 font-medium text-slate-800">' + App.escapeHtml(user.name) + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-600">' + App.escapeHtml(user.email) + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-500">' + App.escapeHtml(user.nisn || '-') + '</td>' +
+                                    '<td class="px-4 py-3">' + ui.badge(user.role, roleTone(user.role)) + '</td>' +
+                                    '<td class="px-4 py-3 text-right"><button type="button" data-edit="' + user.id + '" class="text-emerald-600 hover:underline">Edit</button></td>' +
+                                '</tr>';
+                            }).join('');
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        rows.querySelectorAll('button[data-edit]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                fill(res.data.filter(function (u) { return String(u.id) === button.getAttribute('data-edit'); })[0]);
+                            });
+                        });
+                    });
+                }
+
+                function fill(user) {
+                    if (!user) return;
+                    state.editId = user.id;
+                    ui.el('name').value = user.name;
+                    ui.el('email').value = user.email;
+                    ui.el('nisn').value = user.nisn || '';
+                    ui.el('role').value = user.role;
+                    ui.el('password').value = '';
+                    ui.el('form-title').textContent = 'Edit Pengguna';
+                    ui.el('password-note').textContent = 'Biarkan kosong bila tidak diubah.';
+                    ui.el('cancel').classList.remove('hidden');
+                }
+
+                function reset() {
+                    state.editId = null;
+                    ui.el('user-form').reset();
+                    ui.el('form-title').textContent = 'Tambah Pengguna';
+                    ui.el('password-note').textContent = 'Wajib diisi saat menambah pengguna.';
+                    ui.el('cancel').classList.add('hidden');
+                }
+
+                ui.el('cancel').addEventListener('click', reset);
+
+                ui.el('user-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errorBox.classList.add('hidden');
+                    var payload = {
+                        name: ui.el('name').value,
+                        email: ui.el('email').value,
+                        nisn: ui.el('nisn').value,
+                        role: ui.el('role').value,
+                        password: ui.el('password').value
+                    };
+                    var promise = state.editId
+                        ? api.put('/api/users/' + state.editId, payload)
+                        : api.post('/api/users', payload);
+                    promise.then(function () {
+                        App.flash(state.editId ? 'Pengguna diperbarui.' : 'Pengguna ditambahkan.');
+                        reset();
+                        load();
+                    }).catch(function (err) {
+                        errorBox.textContent = ui.errors(err).join(' ');
+                        errorBox.classList.remove('hidden');
+                    });
+                });
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('role-filter').addEventListener('change', function (event) {
+                    state.role = event.target.value; state.page = 1; load();
+                });
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

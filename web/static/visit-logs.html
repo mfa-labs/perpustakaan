@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log Kunjungan — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="border-b border-slate-200 p-4">
+                <input id="search" type="search" placeholder="Cari nama, NISN, instansi…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">Nama</th>
+                            <th class="px-4 py-3">NISN / Instansi</th>
+                            <th class="px-4 py-3">Masuk</th>
+                            <th class="px-4 py-3">Keluar</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="p-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Log Kunjungan',
+            active: 'visit-logs',
+            onReady: function () {
+                var state = { page: 1, search: '' };
+
+                function time(value) {
+                    if (!value) return '-';
+                    var d = new Date(value);
+                    return isNaN(d.getTime()) ? value : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                }
+
+                function load() {
+                    return api.get('/api/visit-logs', { page: state.page, search: state.search, per_page: 15 })
+                        .then(function (res) {
+                            var rows = ui.el('rows');
+                            if (!res.data.length) {
+                                rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data.</td></tr>';
+                            } else {
+                                rows.innerHTML = res.data.map(function (visit) {
+                                    var inside = !visit.exit_time;
+                                    return '<tr>' +
+                                        '<td class="px-4 py-3 font-medium text-slate-800">' + App.escapeHtml(visit.name) + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + App.escapeHtml(visit.nisn || visit.institution || visit.identity_number || '-') + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + api.formatDate(visit.entry_time) + ' ' + time(visit.entry_time) + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + (visit.exit_time ? time(visit.exit_time) : '-') + '</td>' +
+                                        '<td class="px-4 py-3">' + ui.badge(inside ? 'Di Dalam' : 'Sudah Keluar', inside ? 'green' : 'slate') + '</td>' +
+                                        '<td class="px-4 py-3 text-right">' + (inside
+                                            ? '<button type="button" data-out="' + visit.id + '" class="text-emerald-600 hover:underline">Check-Out</button>'
+                                            : '') + '</td></tr>';
+                                }).join('');
+                            }
+                            ui.setHtml('pagination', ui.pagination(res.meta));
+                            ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                            rows.querySelectorAll('button[data-out]').forEach(function (button) {
+                                button.addEventListener('click', function () { checkOut(button.getAttribute('data-out')); });
+                            });
+                        });
+                }
+
+                function checkOut(id) {
+                    api.post('/api/visit-logs/' + id + '/checkout').then(function () {
+                        App.flash('Check-out berhasil.');
+                        load();
+                    }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

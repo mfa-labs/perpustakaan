@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Kunjungan — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="space-y-4">
+            <div id="stats"></div>
+            <div class="rounded-xl bg-white shadow-sm">
+                <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+                    <div id="filters" class="flex flex-wrap items-center gap-3"></div>
+                    <a id="export" href="#" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Export CSV</a>
+                </div>
+                <div id="table"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/reports.js"></script>
+    <script>
+        App.mount({
+            title: 'Laporan Kunjungan',
+            active: 'reports-visit',
+            onReady: function () {
+                reports.mount({
+                    endpoint: '/api/reports/visit',
+                    initialParams: { per_page: 0 },
+                    filters: [
+                        { name: 'date_from', type: 'date' },
+                        { name: 'date_to', type: 'date' }
+                    ],
+                    render: function (data) {
+                        window.document.getElementById('f-date_from').value = data.date_from;
+                        window.document.getElementById('f-date_to').value = data.date_to;
+                        ui.el('export').href = reports.exportLink('/api/reports/visit/export', {
+                            date_from: data.date_from, date_to: data.date_to
+                        });
+                        return {
+                            stats: reports.statCards([
+                                { label: 'Total Check-In', value: data.stats.total_check_in },
+                                { label: 'Total Check-Out', value: data.stats.total_check_out },
+                                { label: 'Rata-rata Durasi (menit)', value: data.stats.avg_duration }
+                            ]),
+                            table: reports.table(
+                                ['Tanggal', 'Check-In', 'Check-Out', 'Rata-rata Durasi (menit)'],
+                                data.data.map(function (day) {
+                                    return [
+                                        api.formatDate(day.date),
+                                        day.check_in,
+                                        day.check_out,
+                                        day.avg_duration
+                                    ];
+                                })
+                            )
+                        };
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

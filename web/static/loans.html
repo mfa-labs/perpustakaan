@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Peminjaman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+                <input id="search" type="search" placeholder="Cari siswa atau buku…"
+                    class="min-w-56 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua Status</option>
+                    <option value="active">Aktif</option>
+                    <option value="overdue">Terlambat</option>
+                    <option value="returned">Dikembalikan</option>
+                </select>
+                <a href="/app/loans/create" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">+ Proses Peminjaman</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">Siswa</th>
+                            <th class="px-4 py-3">Buku</th>
+                            <th class="px-4 py-3">Pinjam</th>
+                            <th class="px-4 py-3">Jatuh Tempo</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="p-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Peminjaman',
+            active: 'loans',
+            onReady: function () {
+                var state = { page: 1, search: '', status: '' };
+
+                function statusBadge(loan) {
+                    if (loan.status === 'returned') return ui.badge('Dikembalikan', 'slate');
+                    if (loan.is_overdue) return ui.badge('Terlambat ' + loan.days_overdue + ' hari', 'red');
+                    return ui.badge('Aktif', 'green');
+                }
+
+                function load() {
+                    return api.get('/api/loans', {
+                        page: state.page, search: state.search, status: state.status, per_page: 15
+                    }).then(function (res) {
+                        var rows = ui.el('rows');
+                        if (!res.data.length) {
+                            rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data.</td></tr>';
+                        } else {
+                            rows.innerHTML = res.data.map(function (loan) {
+                                var extend = loan.status === 'active'
+                                    ? '<button type="button" data-extend="' + loan.id + '" class="text-emerald-600 hover:underline">Perpanjang</button>'
+                                    : '';
+                                return '<tr>' +
+                                    '<td class="px-4 py-3"><p class="font-medium text-slate-800">' + App.escapeHtml(loan.user.name) + '</p>' +
+                                        '<p class="text-xs text-slate-400">' + App.escapeHtml(loan.user.nisn || '-') + '</p></td>' +
+                                    '<td class="px-4 py-3 text-slate-600">' + App.escapeHtml(loan.book.title) + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-500">' + api.formatDate(loan.loan_date) + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-500">' + api.formatDate(loan.due_date) + '</td>' +
+                                    '<td class="px-4 py-3">' + statusBadge(loan) + '</td>' +
+                                    '<td class="px-4 py-3 text-right">' + extend + '</td></tr>';
+                            }).join('');
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        rows.querySelectorAll('button[data-extend]').forEach(function (button) {
+                            button.addEventListener('click', function () { extend(button.getAttribute('data-extend')); });
+                        });
+                    });
+                }
+
+                function extend(id) {
+                    if (!window.confirm('Perpanjang peminjaman ini?')) return;
+                    api.post('/api/loans/' + id + '/extend').then(function () {
+                        App.flash('Peminjaman berhasil diperpanjang.');
+                        load();
+                    }).catch(function (err) {
+                        App.flash(ui.firstError(err), 'error');
+                    });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('status').addEventListener('change', function (event) {
+                    state.status = event.target.value; state.page = 1; load();
+                });
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

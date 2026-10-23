@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kirim Karya — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div class="mx-auto max-w-2xl">
+            <div id="notice" class="mb-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"></div>
+            <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+            <form id="work-form" class="space-y-4 rounded-xl bg-white p-6 shadow-sm">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">Nama Penulis</label>
+                        <input id="author_name" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">Kelas</label>
+                        <input id="author_class" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Judul</label>
+                    <input id="title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Jenis Karya</label>
+                    <select id="category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="cerpen">Cerpen</option>
+                        <option value="puisi">Puisi</option>
+                        <option value="esai">Esai</option>
+                        <option value="review_buku">Review Buku</option>
+                        <option value="artikel">Artikel</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Isi Karya</label>
+                    <textarea id="content" rows="12" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <p class="text-xs text-slate-400">Karya akan ditinjau oleh petugas sebelum dipublikasikan.</p>
+                <button id="submit" type="submit" class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Kirim Karya</button>
+            </form>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'literary',
+            onReady: function () {
+                var errorBox = ui.el('errors');
+                ui.el('work-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errorBox.classList.add('hidden');
+                    api.post('/api/public/literary-works', {
+                        author_name: ui.el('author_name').value,
+                        author_class: ui.el('author_class').value,
+                        title: ui.el('title').value,
+                        category: ui.el('category').value,
+                        content: ui.el('content').value
+                    }).then(function (res) {
+                        ui.el('work-form').reset();
+                        var notice = ui.el('notice');
+                        notice.textContent = res.message || 'Karya berhasil dikirim.';
+                        notice.classList.remove('hidden');
+                    }).catch(function (err) {
+                        errorBox.textContent = ui.errors(err).join(' ');
+                        errorBox.classList.remove('hidden');
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

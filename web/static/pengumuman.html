@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pengumuman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <h1 class="mb-6 text-2xl font-bold text-slate-900">Pengumuman</h1>
+        <div id="list" class="space-y-4"></div>
+        <div id="pagination" class="mt-6"></div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'announcements',
+            onReady: function () {
+                var state = { page: 1 };
+
+                function load() {
+                    return api.get('/api/public/announcements', { page: state.page, per_page: 10 })
+                        .then(function (res) {
+                            if (!res.data.length) {
+                                ui.setHtml('list', '<p class="text-sm text-slate-400">Belum ada pengumuman.</p>');
+                            } else {
+                                ui.setHtml('list', res.data.map(function (item) {
+                                    return '<a href="/pengumuman/' + item.id + '" class="block rounded-xl bg-white p-6 shadow-sm hover:shadow">' +
+                                        '<p class="text-xs text-slate-400">' + api.formatDate(item.published_at) + '</p>' +
+                                        '<p class="mt-1 text-lg font-semibold text-slate-800">' + App.escapeHtml(item.title) + '</p>' +
+                                        '<p class="mt-2 line-clamp-2 text-sm text-slate-500">' + App.escapeHtml(item.content) + '</p></a>';
+                                }).join(''));
+                            }
+                            ui.setHtml('pagination', ui.pagination(res.meta));
+                            ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        });
+                }
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

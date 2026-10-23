@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Denda — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="space-y-4">
+            <div id="stats"></div>
+            <div class="rounded-xl bg-white shadow-sm">
+                <div id="filters" class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4"></div>
+                <div id="table"></div>
+                <div id="pagination" class="p-4"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/reports.js"></script>
+    <script>
+        App.mount({
+            title: 'Laporan Denda',
+            active: 'reports-loans',
+            onReady: function () {
+                reports.mount({
+                    endpoint: '/api/reports/fines',
+                    filters: [
+                        { name: 'search', type: 'search', placeholder: 'Cari siswa atau buku…' },
+                        { name: 'paid', type: 'select', options: [
+                            { value: '', label: 'Semua Status' },
+                            { value: '0', label: 'Belum Lunas' },
+                            { value: '1', label: 'Lunas' }
+                        ] }
+                    ],
+                    render: function (data) {
+                        return {
+                            stats: reports.statCards([
+                                { label: 'Total Denda Belum Lunas', value: api.formatRupiah(data.stats.total_unpaid) },
+                                { label: 'Total Denda Lunas', value: api.formatRupiah(data.stats.total_paid) },
+                                { label: 'Jumlah Belum Lunas', value: data.stats.count_unpaid }
+                            ]),
+                            table: reports.table(
+                                ['Siswa', 'Buku', 'Jumlah', 'Status', 'Tgl Bayar'],
+                                data.data.map(function (fine) {
+                                    return [
+                                        App.escapeHtml(fine.user ? fine.user.name : '-'),
+                                        App.escapeHtml(fine.loan && fine.loan.book ? fine.loan.book.title : '-'),
+                                        api.formatRupiah(fine.amount),
+                                        ui.badge(fine.paid ? 'Lunas' : 'Belum Lunas', fine.paid ? 'green' : 'red'),
+                                        fine.paid_at ? api.formatDate(fine.paid_at) : '-'
+                                    ];
+                                })
+                            ),
+                            meta: data.meta
+                        };
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Pengembalian — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="space-y-4">
+            <div id="stats"></div>
+            <div class="rounded-xl bg-white shadow-sm">
+                <div id="filters" class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4"></div>
+                <div id="table"></div>
+                <div id="pagination" class="p-4"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/reports.js"></script>
+    <script>
+        App.mount({
+            title: 'Laporan Pengembalian',
+            active: 'reports-loans',
+            onReady: function () {
+                reports.mount({
+                    endpoint: '/api/reports/returns',
+                    filters: [
+                        { name: 'search', type: 'search', placeholder: 'Cari siswa atau buku…' },
+                        { name: 'date_from', type: 'date' },
+                        { name: 'date_to', type: 'date' }
+                    ],
+                    render: function (data) {
+                        return {
+                            stats: reports.statCards([
+                                { label: 'Total Pengembalian', value: data.stats.total },
+                                { label: 'Bulan Ini', value: data.stats.this_month }
+                            ]),
+                            table: reports.table(
+                                ['Siswa', 'Buku', 'Pinjam', 'Dikembalikan', 'Denda'],
+                                data.data.map(function (loan) {
+                                    return [
+                                        App.escapeHtml(loan.user.name),
+                                        App.escapeHtml(loan.book.title),
+                                        api.formatDate(loan.loan_date),
+                                        api.formatDate(loan.return_date),
+                                        loan.fine ? api.formatRupiah(loan.fine.amount) : '-'
+                                    ];
+                                })
+                            ),
+                            meta: data.meta
+                        };
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

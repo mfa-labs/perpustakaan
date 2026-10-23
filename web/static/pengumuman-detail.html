@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pengumuman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <a href="/pengumuman" class="mb-4 inline-block text-sm text-emerald-600">← Kembali ke Pengumuman</a>
+        <article id="announcement" class="rounded-xl bg-white p-8 shadow-sm"></article>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'announcements',
+            onReady: function () {
+                var id = window.location.pathname.split('/').pop();
+                api.get('/api/public/announcements/' + id).then(function (item) {
+                    var rendered = window.marked ? window.marked.parse(item.content || '') : App.escapeHtml(item.content);
+                    ui.setHtml('announcement',
+                        '<p class="text-xs text-slate-400">' + api.formatDate(item.published_at) + '</p>' +
+                        '<h1 class="mt-1 text-2xl font-bold text-slate-900">' + App.escapeHtml(item.title) + '</h1>' +
+                        '<div class="prose mt-6 max-w-none text-slate-700">' + rendered + '</div>');
+                }).catch(function (err) {
+                    ui.setHtml('announcement', '<p class="text-sm text-rose-600">' + App.escapeHtml(ui.firstError(err)) + '</p>');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

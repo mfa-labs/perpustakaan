@@ -1,21 +1,21 @@
-/.phpunit.cache
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/vendor
+# Runtime data (SQLite database and uploaded covers)
+/data/
+/perpus
+*.db
+*.db-shm
+*.db-wal
+
+# Local configuration
 .env
-.env.backup
-.env.production
-.phpunit.result.cache
-Homestead.json
-Homestead.yaml
-auth.json
-npm-debug.log
-yarn-error.log
+
+# Editors and OS
+.DS_Store
 /.fleet
 /.idea
 /.vscode
-.DS_Store
 .commandcode/
+
+# Build artifacts
+/dist/
+*.test
+*.out

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hubungi Kami — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div id="info" class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <div class="grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-lg font-semibold text-slate-900">Kirim Pesan</h2>
+                <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+                <div id="success" class="mb-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"></div>
+                <form id="contact-form" class="space-y-4">
+                    <input id="name" placeholder="Nama" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <input id="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <input id="subject" placeholder="Subjek" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <textarea id="message" rows="4" placeholder="Pesan" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    <button type="submit" class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Kirim</button>
+                </form>
+            </div>
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <h2 class="mb-4 text-lg font-semibold text-slate-900">Lokasi</h2>
+                <div class="flex h-72 items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-400">
+                    <div class="text-center">
+                        <p id="address" class="font-medium text-slate-600"></p>
+                        <p class="mt-1 text-xs">Peta tersedia di lokasi perpustakaan.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'contact',
+            onReady: function (settings) {
+                ui.setHtml('info', [
+                    ['Sekolah', settings.school_name],
+                    ['Telepon', settings.phone],
+                    ['Email', settings.email],
+                    ['Jam Buka', (settings.opening_hours_weekday || '') + ' (Senin-Jumat)']
+                ].map(function (item) {
+                    return '<div class="rounded-xl bg-white p-5 shadow-sm">' +
+                        '<p class="text-xs uppercase tracking-wide text-slate-400">' + App.escapeHtml(item[0]) + '</p>' +
+                        '<p class="mt-1 text-sm font-medium text-slate-700">' + App.escapeHtml(item[1] || '-') + '</p></div>';
+                }).join(''));
+                ui.el('address').textContent = settings.address || '';
+
+                var errors = ui.el('errors');
+                var success = ui.el('success');
+                ui.el('contact-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errors.classList.add('hidden');
+                    success.classList.add('hidden');
+                    api.post('/api/guest-books', {
+                        name: ui.el('name').value,
+                        email: ui.el('email').value,
+                        subject: ui.el('subject').value,
+                        message: ui.el('message').value
+                    }).then(function () {
+                        ui.el('contact-form').reset();
+                        success.textContent = 'Terima kasih! Pesanmu sudah kami terima.';
+                        success.classList.remove('hidden');
+                    }).catch(function (err) {
+                        errors.textContent = ui.errors(err).join(' ');
+                        errors.classList.remove('hidden');
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

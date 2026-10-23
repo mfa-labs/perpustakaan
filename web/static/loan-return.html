@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pengembalian — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="grid gap-6 lg:grid-cols-5">
+            <div class="rounded-xl bg-white shadow-sm lg:col-span-3">
+                <div class="border-b border-slate-200 p-4">
+                    <input id="search" type="search" placeholder="Cari siswa atau buku…"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="max-h-[32rem] overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                            <tr><th class="px-4 py-3">Siswa</th><th class="px-4 py-3">Buku</th><th class="px-4 py-3">Jatuh Tempo</th><th class="px-4 py-3"></th></tr>
+                        </thead>
+                        <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
+                <h2 class="mb-4 text-sm font-semibold text-slate-700">Detail Pengembalian</h2>
+                <div id="detail" class="text-sm text-slate-400">Pilih peminjaman di sebelah kiri.</div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Pengembalian',
+            active: 'returns',
+            onReady: function () {
+                var state = { search: '', finePerDay: 500, selected: null };
+                var selectedId = new URLSearchParams(window.location.search).get('loan_id');
+
+                api.get('/api/settings').then(function (settings) {
+                    state.finePerDay = parseInt(settings.fine_per_day || '500', 10);
+                    return load();
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+
+                function load() {
+                    return api.get('/api/loans', { status: 'active', search: state.search, per_page: 200 })
+                        .then(function (res) {
+                            var rows = ui.el('rows');
+                            if (!res.data.length) {
+                                rows.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Tidak ada peminjaman aktif.</td></tr>';
+                            } else {
+                                rows.innerHTML = res.data.map(function (loan) {
+                                    var active = String(loan.id) === String(state.selected && state.selected.id);
+                                    var cls = active ? 'bg-emerald-50' : '';
+                                    return '<tr class="' + cls + '">' +
+                                        '<td class="px-4 py-3"><p class="font-medium text-slate-800">' + App.escapeHtml(loan.user.name) + '</p>' +
+                                            '<p class="text-xs text-slate-400">' + App.escapeHtml(loan.user.nisn || '-') + '</p></td>' +
+                                        '<td class="px-4 py-3 text-slate-600">' + App.escapeHtml(loan.book.title) + '</td>' +
+                                        '<td class="px-4 py-3 text-slate-500">' + api.formatDate(loan.due_date) +
+                                            (loan.is_overdue ? ' ' + ui.badge('Terlambat', 'red') : '') + '</td>' +
+                                        '<td class="px-4 py-3 text-right"><button type="button" data-pick="' + loan.id + '" class="text-emerald-600 hover:underline">Pilih</button></td>' +
+                                    '</tr>';
+                                }).join('');
+                            }
+                            rows.querySelectorAll('button[data-pick]').forEach(function (button) {
+                                button.addEventListener('click', function () {
+                                    state.selected = res.data.filter(function (l) { return String(l.id) === button.getAttribute('data-pick'); })[0];
+                                    renderDetail();
+                                    load();
+                                });
+                            });
+                            if (selectedId && !state.selected) {
+                                var found = res.data.filter(function (l) { return String(l.id) === String(selectedId); })[0];
+                                if (found) { state.selected = found; renderDetail(); load(); }
+                                selectedId = null;
+                            }
+                        });
+                }
+
+                function renderDetail() {
+                    var loan = state.selected;
+                    if (!loan) return;
+                    var days = loan.days_overdue || 0;
+                    var fine = days * state.finePerDay;
+                    ui.setHtml('detail',
+                        '<dl class="space-y-2">' +
+                        '<div class="flex justify-between"><dt class="text-slate-400">Siswa</dt><dd class="font-medium text-slate-800">' + App.escapeHtml(loan.user.name) + '</dd></div>' +
+                        '<div class="flex justify-between"><dt class="text-slate-400">Buku</dt><dd class="font-medium text-slate-800">' + App.escapeHtml(loan.book.title) + '</dd></div>' +
+                        '<div class="flex justify-between"><dt class="text-slate-400">Pinjam</dt><dd class="text-slate-600">' + api.formatDate(loan.loan_date) + '</dd></div>' +
+                        '<div class="flex justify-between"><dt class="text-slate-400">Jatuh Tempo</dt><dd class="text-slate-600">' + api.formatDate(loan.due_date) + '</dd></div>' +
+                        '<div class="flex justify-between"><dt class="text-slate-400">Denda</dt><dd class="font-medium ' + (fine > 0 ? 'text-rose-600' : 'text-emerald-600') + '">' + api.formatRupiah(fine) + '</dd></div>' +
+                        '</dl>' +
+                        '<button id="return-btn" type="button" class="mt-5 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Proses Pengembalian</button>');
+                    ui.el('return-btn').addEventListener('click', function () { submitReturn(loan); });
+                }
+
+                function submitReturn(loan) {
+                    var days = loan.days_overdue || 0;
+                    var msg = days > 0
+                        ? 'Kembalikan buku ini? Denda ' + api.formatRupiah(days * state.finePerDay) + ' akan dicatat.'
+                        : 'Kembalikan buku ini?';
+                    if (!window.confirm(msg)) return;
+                    api.post('/api/loans/' + loan.id + '/return').then(function (res) {
+                        var message = 'Buku berhasil dikembalikan.';
+                        if (res.fine_amount > 0) message += ' Denda ' + api.formatRupiah(res.fine_amount) + '.';
+                        App.flash(message);
+                        state.selected = null;
+                        ui.setHtml('detail', '<p class="text-sm text-slate-400">Pilih peminjaman di sebelah kiri.</p>');
+                        load();
+                    }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

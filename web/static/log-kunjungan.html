@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log Kunjungan — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-emerald-50 via-white to-teal-50">
+    <main class="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-4 py-10">
+        <div class="w-full rounded-2xl bg-white p-8 shadow-sm" x-data="{ tab: 'siswa' }">
+            <div class="mb-6 text-center">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500 text-xl font-bold text-white">P</div>
+                <h1 id="title" class="text-xl font-bold text-slate-900">Log Kunjungan</h1>
+                <p class="mt-1 text-sm text-slate-500">Silakan isi data kunjungan Anda</p>
+            </div>
+
+            <div class="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1">
+                <button type="button" @click="tab = 'siswa'"
+                    :class="tab === 'siswa' ? 'bg-white shadow-sm font-semibold text-emerald-600' : 'text-slate-500'"
+                    class="rounded-md px-3 py-2 text-sm">Siswa</button>
+                <button type="button" @click="tab = 'umum'"
+                    :class="tab === 'umum' ? 'bg-white shadow-sm font-semibold text-emerald-600' : 'text-slate-500'"
+                    class="rounded-md px-3 py-2 text-sm">Pengunjung Umum</button>
+            </div>
+
+            <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+            <div id="success" class="mb-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"></div>
+
+            <form id="visit-form" class="space-y-4">
+                <div x-show="tab === 'siswa'">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">NISN</label>
+                    <input id="nisn" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div x-show="tab === 'umum'" x-cloak>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Nama</label>
+                    <input id="name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div x-show="tab === 'umum'" x-cloak>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Instansi</label>
+                    <input id="institution" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Keterangan</label>
+                    <input id="keterangan" placeholder="Keperluan kunjungan" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button id="submit" type="button"
+                    class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                    Check-In
+                </button>
+            </form>
+            <a href="/" class="mt-6 block text-center text-sm text-slate-400 hover:text-emerald-600">Kembali ke beranda</a>
+        </div>
+        <script src="/assets/js/api.js"></script>
+        <script src="/assets/js/ui.js"></script>
+        <script src="/assets/js/app.js"></script>
+        <script>
+            var root = document.querySelector('[x-data]');
+            var errors = ui.el('errors');
+            var success = ui.el('success');
+
+            api.get('/api/public/contact-info').then(function (settings) {
+                document.getElementById('title').textContent = 'Log Kunjungan — ' + (settings.library_name || 'Perpustakaan');
+            }).catch(function () {});
+
+            ui.el('submit').addEventListener('click', function () {
+                errors.classList.add('hidden');
+                success.classList.add('hidden');
+                var tab = window.Alpine ? window.Alpine.$data(root).tab : 'siswa';
+                api.post('/api/visit-logs', {
+                    tab: tab,
+                    nisn: ui.el('nisn').value,
+                    name: ui.el('name').value,
+                    institution: ui.el('institution').value,
+                    keterangan: ui.el('keterangan').value
+                }).then(function () {
+                    ui.el('visit-form').reset();
+                    success.textContent = 'Check-in berhasil. Terima kasih!';
+                    success.classList.remove('hidden');
+                    api.post('/api/page-visits', { path: '/log-kunjungan' }).catch(function () {});
+                }).catch(function (err) {
+                    errors.textContent = ui.errors(err).join(' ');
+                    errors.classList.remove('hidden');
+                });
+            });
+        </script>
+    </main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SOP — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div class="mb-6 grid gap-4 sm:grid-cols-4">
+            <div class="rounded-xl bg-white p-5 text-center shadow-sm"><p class="text-2xl font-bold text-slate-900">3</p><p class="text-xs text-slate-400">Buku per siswa</p></div>
+            <div class="rounded-xl bg-white p-5 text-center shadow-sm"><p class="text-2xl font-bold text-slate-900">7</p><p class="text-xs text-slate-400">Hari masa pinjam</p></div>
+            <div class="rounded-xl bg-white p-5 text-center shadow-sm"><p class="text-2xl font-bold text-slate-900">1x</p><p class="text-xs text-slate-400">Perpanjangan</p></div>
+            <div class="rounded-xl bg-white p-5 text-center shadow-sm"><p class="text-2xl font-bold text-slate-900">Rp 500</p><p class="text-xs text-slate-400">Denda per hari</p></div>
+        </div>
+        <div class="rounded-xl bg-white p-6 shadow-sm">
+            <div x-data="{ open: 0 }" id="sections" class="divide-y divide-slate-100"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'sop',
+            onReady: function () {
+                api.get('/api/public/sop').then(function (data) {
+                    var sections = data.sections || [];
+                    ui.setHtml('sections', sections.map(function (section, index) {
+                        return '<div class="py-4">' +
+                            '<button type="button" @click="open = open === ' + index + ' ? -1 : ' + index + '" ' +
+                            'class="flex w-full items-center justify-between text-left">' +
+                                '<span class="flex items-center gap-3 text-sm font-semibold text-slate-800">' +
+                                    '<span class="text-lg">' + section.icon + '</span>' + App.escapeHtml(section.title) + '</span>' +
+                                '<span x-text="open === ' + index + ' ? \'−\' : \'+\'" class="text-slate-400"></span>' +
+                            '</button>' +
+                            '<ul x-show="open === ' + index + '" x-cloak class="mt-3 space-y-2 pl-9 text-sm text-slate-600">' +
+                                section.items.map(function (item) {
+                                    return '<li>' + App.escapeHtml(item) + '</li>';
+                                }).join('') +
+                            '</ul></div>';
+                    }).join('') || '<p class="text-sm text-slate-400">Belum ada konten SOP.</p>');
+                    if (window.Alpine) window.Alpine.initTree(ui.el('sections'));
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

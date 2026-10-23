@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Karya — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="errors" class="mb-4 hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+        <form id="work-form" class="rounded-xl bg-white p-6 shadow-sm">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Nama Penulis</label>
+                    <input id="author_name" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Kelas</label>
+                    <input id="author_class" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Judul</label>
+                    <input id="title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Jenis</label>
+                    <select id="category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="cerpen">Cerpen</option>
+                        <option value="puisi">Puisi</option>
+                        <option value="esai">Esai</option>
+                        <option value="review_buku">Review Buku</option>
+                        <option value="artikel">Artikel</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Isi</label>
+                    <textarea id="content" rows="12" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Ringkasan</label>
+                    <textarea id="excerpt" rows="2" placeholder="Kosongkan untuk membuat otomatis" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input id="is_approved" type="checkbox" class="rounded border-slate-300"> Disetujui
+                </label>
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input id="is_featured" type="checkbox" class="rounded border-slate-300"> Unggulan
+                </label>
+            </div>
+            <div class="mt-6 flex items-center gap-3">
+                <button id="submit" type="submit" class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Simpan</button>
+                <a href="/app/literary-works" class="text-sm text-slate-500 hover:underline">Batal</a>
+            </div>
+        </form>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Form Karya',
+            active: 'literary-works',
+            onReady: function () {
+                var match = window.location.pathname.match(/\/app\/literary-works\/(\d+)\/edit/);
+                var workId = match ? match[1] : null;
+                var errorBox = ui.el('errors');
+
+                if (workId) {
+                    api.get('/api/literary-works/' + workId).then(function (work) {
+                        ui.el('author_name').value = work.author_name || '';
+                        ui.el('author_class').value = work.author_class || '';
+                        ui.el('title').value = work.title || '';
+                        ui.el('category').value = work.category;
+                        ui.el('content').value = work.content || '';
+                        ui.el('excerpt').value = work.excerpt || '';
+                        ui.el('is_approved').checked = !!work.is_approved;
+                        ui.el('is_featured').checked = !!work.is_featured;
+                    }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+                }
+
+                ui.el('work-form').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    errorBox.classList.add('hidden');
+                    var payload = {
+                        author_name: ui.el('author_name').value,
+                        author_class: ui.el('author_class').value,
+                        title: ui.el('title').value,
+                        category: ui.el('category').value,
+                        content: ui.el('content').value,
+                        excerpt: ui.el('excerpt').value,
+                        is_approved: ui.el('is_approved').checked,
+                        is_featured: ui.el('is_featured').checked
+                    };
+                    var promise = workId
+                        ? api.put('/api/literary-works/' + workId, payload)
+                        : api.post('/api/literary-works', payload);
+                    promise.then(function () {
+                        window.location.href = '/app/literary-works';
+                    }).catch(function (err) {
+                        errorBox.textContent = ui.errors(err).join(' ');
+                        errorBox.classList.remove('hidden');
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

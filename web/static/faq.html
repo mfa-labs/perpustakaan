@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FAQ — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div class="mx-auto max-w-3xl">
+            <h1 class="mb-6 text-2xl font-bold text-slate-900">Pertanyaan yang Sering Diajukan</h1>
+            <div x-data="{ open: 0 }" id="faq" class="space-y-3"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'faq',
+            onReady: function () {
+                api.get('/api/public/faq').then(function (data) {
+                    var items = data.data || [];
+                    ui.setHtml('faq', items.map(function (item, index) {
+                        return '<div class="rounded-xl bg-white shadow-sm">' +
+                            '<button type="button" @click="open = open === ' + index + ' ? -1 : ' + index + '" ' +
+                            'class="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-medium text-slate-800">' +
+                                App.escapeHtml(item.question) +
+                                '<span x-text="open === ' + index + ' ? \'−\' : \'+\'" class="text-slate-400"></span></button>' +
+                            '<div x-show="open === ' + index + '" x-collapse x-cloak class="border-t border-slate-100 px-5 py-4 text-sm text-slate-600">' +
+                                App.escapeHtml(item.answer) + '</div></div>';
+                    }).join('') || '<p class="text-sm text-slate-400">Belum ada FAQ.</p>');
+                    if (window.Alpine) window.Alpine.initTree(ui.el('faq'));
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

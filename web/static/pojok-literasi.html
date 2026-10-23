@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pojok Literasi — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div id="featured" class="mb-8 grid gap-4 sm:grid-cols-3"></div>
+        <div class="mb-6 flex flex-wrap items-center gap-3">
+            <input id="search" type="search" placeholder="Cari karya…" class="min-w-56 flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm">
+            <select id="category" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">
+                <option value="">Semua Jenis</option>
+                <option value="cerpen">Cerpen</option>
+                <option value="puisi">Puisi</option>
+                <option value="esai">Esai</option>
+                <option value="review_buku">Review Buku</option>
+                <option value="artikel">Artikel</option>
+                <option value="lainnya">Lainnya</option>
+            </select>
+            <a href="/pojok-literasi/kirim" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Kirim Karya Kamu</a>
+        </div>
+        <div id="works" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="pagination" class="mt-6"></div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'literary',
+            onReady: function () {
+                var state = { page: 1, search: '', category: '' };
+
+                api.get('/api/public/literary-works', { featured: 1, per_page: 3 }).then(function (res) {
+                    var works = res.data || [];
+                    if (!works.length) return;
+                    ui.setHtml('featured', works.map(function (work) {
+                        return '<div class="rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 p-5">' +
+                            ui.badge('Unggulan', 'green') +
+                            '<p class="mt-2 text-sm font-semibold text-slate-800">' + App.escapeHtml(work.title) + '</p>' +
+                            '<p class="mt-1 text-xs text-slate-500">' + App.escapeHtml(work.author_name) + '</p>' +
+                            '<a href="/pojok-literasi/' + work.id + '" class="mt-3 inline-block text-xs font-medium text-emerald-600">Baca →</a></div>';
+                    }).join(''));
+                }).catch(function () {});
+
+                function load() {
+                    return api.get('/api/public/literary-works', {
+                        page: state.page, search: state.search, category: state.category, per_page: 12
+                    }).then(function (res) {
+                        if (!res.data.length) {
+                            ui.setHtml('works', '<p class="text-sm text-slate-400">Belum ada karya.</p>');
+                        } else {
+                            ui.setHtml('works', res.data.map(function (work) {
+                                return '<a href="/pojok-literasi/' + work.id + '" class="flex flex-col rounded-xl bg-white p-5 shadow-sm hover:shadow">' +
+                                    '<div class="mb-3 flex items-center gap-2">' + ui.badge(work.category, 'slate') +
+                                    (work.is_featured ? ui.badge('Unggulan', 'green') : '') + '</div>' +
+                                    '<p class="text-sm font-semibold text-slate-800">' + App.escapeHtml(work.title) + '</p>' +
+                                    '<p class="mt-1 text-xs text-slate-500">' + App.escapeHtml(work.author_name) +
+                                    (work.author_class ? ' · ' + App.escapeHtml(work.author_class) : '') + '</p>' +
+                                    '<p class="mt-2 line-clamp-3 text-xs text-slate-400">' + App.escapeHtml(work.excerpt || '') + '</p></a>';
+                            }).join(''));
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                    });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('category').addEventListener('change', function (event) {
+                    state.category = event.target.value; state.page = 1; load();
+                });
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

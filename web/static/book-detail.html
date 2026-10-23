@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detail Buku — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <nav class="mb-4 text-sm text-slate-400"><a href="/katalog" class="hover:text-emerald-600">Katalog</a> / <span id="crumb">Detail</span></nav>
+        <div id="book" class="rounded-xl bg-white p-6 shadow-sm"></div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'katalog',
+            onReady: function () {
+                var id = window.location.pathname.split('/').pop();
+                api.get('/api/public/books/' + id).then(function (book) {
+                    document.getElementById('crumb').textContent = book.title;
+                    var cover = book.cover_image
+                        ? '<img src="/uploads/' + book.cover_image + '" alt="" class="h-full w-full rounded-xl object-cover">'
+                        : '<div class="flex h-full items-center justify-center text-5xl">📗</div>';
+                    ui.setHtml('book',
+                        '<div class="grid gap-6 lg:grid-cols-3">' +
+                        '<div class="h-64 rounded-xl bg-emerald-50">' + cover + '</div>' +
+                        '<div class="lg:col-span-2">' +
+                            '<h1 class="text-2xl font-bold text-slate-900">' + App.escapeHtml(book.title) + '</h1>' +
+                            '<p class="mt-1 text-slate-500">' + App.escapeHtml(book.author) + '</p>' +
+                            '<div class="mt-4 flex flex-wrap gap-2">' +
+                                ui.badge(book.category ? book.category.name : '-', 'slate') +
+                                ui.badge(book.stock > 0 ? book.stock + ' tersedia' : 'Tidak tersedia', book.stock > 0 ? 'green' : 'red') +
+                            '</div>' +
+                            '<dl class="mt-6 grid grid-cols-2 gap-3 text-sm">' +
+                                row('Penerbit', book.publisher) + row('Tahun', book.year) + row('ISBN', book.isbn) +
+                                row('Bahasa', book.language) + row('Edisi', book.edition || '-') + row('Halaman', book.page_count || '-') +
+                            '</dl>' +
+                            (book.synopsis ? '<div class="mt-6"><h2 class="text-sm font-semibold text-slate-700">Sinopsis</h2><p class="mt-2 whitespace-pre-line text-sm text-slate-600">' + App.escapeHtml(book.synopsis) + '</p></div>' : '') +
+                        '</div></div>');
+                }).catch(function (err) {
+                    ui.setHtml('book', '<p class="text-sm text-rose-600">' + App.escapeHtml(ui.firstError(err)) + '</p>');
+                });
+
+                function row(label, value) {
+                    return '<div><dt class="text-slate-400">' + App.escapeHtml(label) + '</dt>' +
+                        '<dd class="text-slate-700">' + App.escapeHtml(value) + '</dd></div>';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 px-6 py-12 text-white sm:px-10 sm:py-16">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+            <div class="pointer-events-none absolute -bottom-24 right-32 h-56 w-56 rounded-full bg-white/5"></div>
+            <div class="relative grid items-center gap-10 lg:grid-cols-2">
+                <div>
+                    <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-200"></span> Perpustakaan Digital
+                    </span>
+                    <h1 id="hero-title" class="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Selamat Datang</h1>
+                    <p class="mt-4 max-w-lg text-emerald-50">Telusuri koleksi buku, nikmati karya siswa, dan akses layanan perpustakaan dalam satu tempat.</p>
+                    <form id="hero-search" class="mt-6 flex max-w-lg items-center gap-2 rounded-xl bg-white p-1.5 shadow-lg">
+                        <svg class="ml-2 h-5 w-5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                        </svg>
+                        <input id="hero-search-input" type="search" placeholder="Cari judul, pengarang, atau ISBN…"
+                            class="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-slate-700 outline-none">
+                        <button type="submit" class="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">Cari</button>
+                    </form>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="/katalog" class="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50">Jelajahi Katalog</a>
+                        <a href="/pojok-literasi" class="rounded-lg border border-white/60 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">Pojok Literasi</a>
+                    </div>
+                </div>
+                <div class="hidden justify-center lg:flex">
+                    <div class="w-full max-w-sm rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur">
+                        <div class="flex h-44 items-center justify-center rounded-xl bg-white/10 text-6xl">📚</div>
+                        <p class="mt-4 text-center text-sm font-medium text-emerald-50">Jelajahi koleksi dan temukan bacaan favoritmu.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-12">
+            <h2 class="text-lg font-semibold text-slate-900">Layanan</h2>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <a href="/katalog" class="group rounded-xl bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </span>
+                    <p class="mt-4 text-sm font-semibold text-slate-900 group-hover:text-emerald-700">Katalog Buku</p>
+                    <p class="mt-1 text-xs text-slate-500">Telusuri koleksi perpustakaan.</p>
+                </a>
+                <a href="/pojok-literasi" class="group rounded-xl bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </span>
+                    <p class="mt-4 text-sm font-semibold text-slate-900 group-hover:text-emerald-700">Pojok Literasi</p>
+                    <p class="mt-1 text-xs text-slate-500">Baca dan bagikan karya tulis.</p>
+                </a>
+                <a href="/log-kunjungan" class="group rounded-xl bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    </span>
+                    <p class="mt-4 text-sm font-semibold text-slate-900 group-hover:text-emerald-700">Log Kunjungan</p>
+                    <p class="mt-1 text-xs text-slate-500">Isi daftar hadir kunjungan.</p>
+                </a>
+                <a href="/hubungi-kami" class="group rounded-xl bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6V7a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H8l-4 3z"/></svg>
+                    </span>
+                    <p class="mt-4 text-sm font-semibold text-slate-900 group-hover:text-emerald-700">Hubungi Kami</p>
+                    <p class="mt-1 text-xs text-slate-500">Kirim pertanyaan atau masukan.</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="mt-12 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-slate-900">Pengumuman</h2>
+                    <a href="/pengumuman" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Lihat semua</a>
+                </div>
+                <div id="announcements" class="space-y-3"></div>
+            </div>
+            <div class="rounded-xl bg-white p-6 shadow-sm">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-slate-900">Karya Unggulan</h2>
+                    <a href="/pojok-literasi" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Lihat semua</a>
+                </div>
+                <div id="works" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <section class="mt-12">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-slate-900">Buku Terbaru</h2>
+                <a href="/katalog" class="text-sm font-medium text-emerald-600 hover:text-emerald-700">Lihat katalog</a>
+            </div>
+            <div id="books" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        </section>
+
+        <section class="mt-12 overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 px-8 py-10 text-white sm:px-12">
+            <div class="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-xl font-bold sm:text-2xl">Punya karya tulis?</h2>
+                    <p class="mt-2 max-w-xl text-sm text-slate-300">Bagikan cerpen, puisi, atau esaimu dan tampilkan di Pojok Literasi sekolah.</p>
+                </div>
+                <a href="/pojok-literasi/kirim" class="shrink-0 rounded-lg bg-emerald-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600">Kirim Karya</a>
+            </div>
+        </section>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'home',
+            onReady: function (settings) {
+                document.getElementById('hero-title').textContent =
+                    'Selamat Datang di ' + (settings.library_name || 'Perpustakaan');
+
+                document.getElementById('hero-search').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    var query = document.getElementById('hero-search-input').value.trim();
+                    location.href = query ? '/katalog?search=' + encodeURIComponent(query) : '/katalog';
+                });
+
+                api.get('/api/public/home').then(function (data) {
+                    var announcements = data.announcements || [];
+                    ui.setHtml('announcements', announcements.length ? announcements.map(function (item) {
+                        return '<a href="/pengumuman/' + item.id + '" class="block rounded-lg border border-slate-100 px-4 py-3 transition hover:border-emerald-200 hover:bg-emerald-50/40">' +
+                            '<p class="text-sm font-medium text-slate-800">' + App.escapeHtml(item.title) + '</p>' +
+                            '<p class="mt-1 text-xs text-slate-400">' + api.formatDate(item.published_at) + '</p></a>';
+                    }).join('') : '<p class="text-sm text-slate-400">Belum ada pengumuman.</p>');
+
+                    var works = data.featured_works || [];
+                    ui.setHtml('works', works.length ? works.map(function (work) {
+                        return '<a href="/pojok-literasi/' + work.id + '" class="block rounded-lg border border-slate-100 px-4 py-3 transition hover:border-emerald-200 hover:bg-emerald-50/40">' +
+                            '<p class="text-sm font-medium text-slate-800">' + App.escapeHtml(work.title) + '</p>' +
+                            '<p class="mt-1 text-xs text-slate-400">' + App.escapeHtml(work.author_name) + ' · ' + App.escapeHtml(work.category) + '</p></a>';
+                    }).join('') : '<p class="text-sm text-slate-400">Belum ada karya.</p>');
+
+                    var books = data.recent_books || [];
+                    ui.setHtml('books', books.length ? books.map(function (book) {
+                        return '<a href="/katalog/' + book.id + '" class="group flex flex-col rounded-xl bg-white p-5 shadow-sm transition hover:shadow-md">' +
+                            '<div class="mb-3 flex h-32 items-center justify-center rounded-lg bg-emerald-50 text-3xl">📗</div>' +
+                            '<p class="text-sm font-semibold text-slate-800 group-hover:text-emerald-700">' + App.escapeHtml(book.title) + '</p>' +
+                            '<p class="mt-1 text-xs text-slate-500">' + App.escapeHtml(book.author) + ' · ' + book.year + '</p>' +
+                            '<div class="mt-3">' + ui.badge(book.available_stock + ' tersedia', 'green') + '</div></a>';
+                    }).join('') : '<p class="text-sm text-slate-400">Belum ada buku.</p>');
+                }).catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

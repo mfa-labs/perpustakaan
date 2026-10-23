@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Denda — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div id="banner" class="mb-4"></div>
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+                <input id="search" type="search" placeholder="Cari siswa atau buku…"
+                    class="min-w-56 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="paid" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua</option>
+                    <option value="0">Belum Lunas</option>
+                    <option value="1">Lunas</option>
+                </select>
+                <a href="/app/fines/pay" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Proses Pembayaran</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">ID</th>
+                            <th class="px-4 py-3">Siswa</th>
+                            <th class="px-4 py-3">Buku</th>
+                            <th class="px-4 py-3">Jumlah</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Tgl Bayar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="p-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Denda',
+            active: 'fines',
+            onReady: function () {
+                var state = { page: 1, search: '', paid: '' };
+
+                function load() {
+                    return api.get('/api/fines', {
+                        page: state.page, search: state.search, paid: state.paid, per_page: 15
+                    }).then(function (res) {
+                        ui.setHtml('banner',
+                            '<div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">' +
+                            'Total denda belum lunas: <span class="font-semibold">' + api.formatRupiah(res.total_unpaid) + '</span></div>');
+
+                        var rows = ui.el('rows');
+                        if (!res.data.length) {
+                            rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data.</td></tr>';
+                        } else {
+                            rows.innerHTML = res.data.map(function (fine) {
+                                return '<tr>' +
+                                    '<td class="px-4 py-3 text-slate-400">#' + fine.id + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-700">' + App.escapeHtml(fine.user ? fine.user.name : '-') + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-600">' + App.escapeHtml(fine.loan && fine.loan.book ? fine.loan.book.title : '-') + '</td>' +
+                                    '<td class="px-4 py-3 font-medium text-slate-800">' + api.formatRupiah(fine.amount) + '</td>' +
+                                    '<td class="px-4 py-3">' + ui.badge(fine.paid ? 'Lunas' : 'Belum Lunas', fine.paid ? 'green' : 'red') + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-500">' + (fine.paid_at ? api.formatDate(fine.paid_at) : '-') + '</td>' +
+                                '</tr>';
+                            }).join('');
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                    });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('paid').addEventListener('change', function (event) {
+                    state.paid = event.target.value; state.page = 1; load();
+                });
+
+                load().catch(function (err) { App.flash(ui.firstError(err), 'error'); });
+            }
+        });
+    </script>
+</body>
+</html>

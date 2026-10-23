@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Riwayat Peminjaman — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="space-y-4">
+            <div id="stats"></div>
+            <div class="rounded-xl bg-white shadow-sm">
+                <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+                    <div id="filters" class="flex flex-wrap items-center gap-3"></div>
+                    <a id="export" href="#" class="ml-auto rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Export CSV</a>
+                </div>
+                <div id="table"></div>
+                <div id="pagination" class="p-4"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/reports.js"></script>
+    <script>
+        var current = { view: 'all', search: '', date_from: '', date_to: '' };
+
+        App.mount({
+            title: 'Riwayat Peminjaman',
+            active: 'loan-history',
+            onReady: function () {
+                reports.mount({
+                    endpoint: '/api/reports/loan-history',
+                    initialParams: { view: 'all', per_page: 20 },
+                    filters: [
+                        { name: 'view', type: 'select', options: [
+                            { value: 'all', label: 'Semua Peminjaman' },
+                            { value: 'per-buku', label: 'Per Buku' },
+                            { value: 'per-hari', label: 'Per Hari' },
+                            { value: 'per-siswa', label: 'Per Siswa' }
+                        ] },
+                        { name: 'search', type: 'search', placeholder: 'Cari siswa atau buku…' },
+                        { name: 'date_from', type: 'date' },
+                        { name: 'date_to', type: 'date' }
+                    ],
+                    afterRender: function (data) {
+                        current = { view: data.view, search: '', date_from: data.date_from, date_to: data.date_to };
+                        ui.el('export').href = reports.exportLink('/api/reports/loan-history/export', current);
+                    },
+                    render: function (data) {
+                        var stats = reports.statCards([
+                            { label: 'Total', value: data.stats.total },
+                            { label: 'Aktif', value: data.stats.active },
+                            { label: 'Dikembalikan', value: data.stats.returned },
+                            { label: 'Terlambat', value: data.stats.overdue }
+                        ]);
+                        var table = '';
+                        var meta = data.meta;
+
+                        if (data.view === 'per-buku') {
+                            table = reports.table(['Buku', 'Kategori', 'Total', 'Aktif', 'Dikembalikan', 'Terlambat'],
+                                data.data.map(function (g) {
+                                    return [App.escapeHtml(g.title), App.escapeHtml(g.category), g.total, g.active, g.returned, g.overdue];
+                                }));
+                        } else if (data.view === 'per-hari') {
+                            table = reports.table(['Tanggal', 'Jumlah Pinjam', 'Dikembalikan', 'Terlambat'],
+                                data.data.map(function (g) {
+                                    return [api.formatDate(g.date), g.total, g.returned, g.overdue];
+                                }));
+                        } else if (data.view === 'per-siswa') {
+                            table = reports.table(['Siswa', 'NISN', 'Total', 'Aktif', 'Dikembalikan', 'Terlambat'],
+                                data.data.map(function (g) {
+                                    return [App.escapeHtml(g.name), App.escapeHtml(g.nisn || '-'), g.total, g.active, g.returned, g.overdue];
+                                }));
+                        } else {
+                            table = reports.table(
+                                ['Siswa', 'Buku', 'Pinjam', 'Jatuh Tempo', 'Kembali', 'Status', 'Denda'],
+                                data.data.map(function (loan) {
+                                    var status = loan.status === 'returned'
+                                        ? ui.badge('Dikembalikan', 'slate')
+                                        : (loan.is_overdue ? ui.badge('Terlambat', 'red') : ui.badge('Aktif', 'green'));
+                                    return [
+                                        App.escapeHtml(loan.user.name),
+                                        App.escapeHtml(loan.book.title),
+                                        api.formatDate(loan.loan_date),
+                                        api.formatDate(loan.due_date),
+                                        loan.return_date ? api.formatDate(loan.return_date) : '-',
+                                        status,
+                                        loan.fine ? api.formatRupiah(loan.fine.amount) : '-'
+                                    ];
+                                }));
+                        }
+                        return { stats: stats, table: table, meta: meta };
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
