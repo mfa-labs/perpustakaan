@@ -166,7 +166,6 @@ func (h *Handler) bookParams(w http.ResponseWriter, r *http.Request, excludeID i
 	v.MaxLen("author", author, 255)
 	v.Required("publisher", publisher)
 	v.MaxLen("publisher", publisher, 255)
-	v.Required("isbn", isbn)
 	v.MaxLen("isbn", isbn, 255)
 	v.MaxLen("edition", edition, 255)
 	v.Required("language", language)

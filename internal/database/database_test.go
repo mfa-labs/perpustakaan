@@ -43,9 +43,10 @@ func TestMigrateAndSeed(t *testing.T) {
 		"users":          4,
 		"categories":     8,
 		"books":          6,
-		"settings":       14,
+		"settings":       16,
 		"announcements":  2,
 		"literary_works": 6,
+		"digital_books":  200,
 		"loans":          0,
 		"fines":          0,
 	}
@@ -63,6 +64,9 @@ func TestSeedIsIdempotent(t *testing.T) {
 	}
 	if got := count(t, db, "users"); got != 4 {
 		t.Errorf("users after re-seed: got %d, want 4", got)
+	}
+	if got := count(t, db, "digital_books"); got != 200 {
+		t.Errorf("digital_books after re-seed: got %d, want 200", got)
 	}
 }
 
@@ -124,5 +128,36 @@ func TestCheckConstraintRejectsBadRole(t *testing.T) {
 		`INSERT INTO users (role, name, email, password) VALUES ('guru', 'X', 'x@y.z', 'p')`,
 	); err == nil {
 		t.Error("expected CHECK constraint to reject role 'guru'")
+	}
+}
+
+func TestBooksWithoutISBNAreAllowed(t *testing.T) {
+	db := newTestDB(t)
+
+	res, err := db.Exec(`INSERT INTO categories (name, slug) VALUES ('Uji', 'uji')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catID, _ := res.LastInsertId()
+
+	insert := func(title, isbn string) error {
+		_, err := db.Exec(
+			`INSERT INTO books (category_id, title, author, publisher, year, isbn) VALUES (?, ?, 'A', 'P', 2020, ?)`,
+			catID, title, isbn,
+		)
+		return err
+	}
+
+	if err := insert("Tanpa ISBN 1", ""); err != nil {
+		t.Fatalf("first book without isbn: %v", err)
+	}
+	if err := insert("Tanpa ISBN 2", ""); err != nil {
+		t.Fatalf("second book without isbn should be allowed: %v", err)
+	}
+	if err := insert("ISBN Asli", "978-000-0000-00-1"); err != nil {
+		t.Fatalf("book with isbn: %v", err)
+	}
+	if err := insert("ISBN Duplikat", "978-000-0000-00-1"); err == nil {
+		t.Error("expected duplicate non-empty isbn to be rejected")
 	}
 }

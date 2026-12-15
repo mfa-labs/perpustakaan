@@ -20,10 +20,10 @@ const maxImportBytes = 10 << 20 // 10 MB
 // BookImportTemplate streams a CSV template for the book importer.
 func (h *Handler) BookImportTemplate(w http.ResponseWriter, r *http.Request) {
 	writer := h.csvWriter(w, "template-import-buku.csv")
-	_ = writer.Write([]string{"title", "author", "publisher", "year", "isbn", "stock", "synopsis", "category"})
+	_ = writer.Write([]string{"title", "author", "publisher", "year", "isbn", "page_count", "stock", "synopsis", "category"})
 	_ = writer.Write([]string{
 		"Laskar Pelangi", "Andrea Hirata", "Bentang", "2005",
-		"978-602-290-078-9", "30", "Novel inspiratif anak-anak Belitong", "Novel",
+		"978-602-290-078-9", "529", "30", "Novel inspiratif anak-anak Belitong", "Novel",
 	})
 	writer.Flush()
 }
@@ -70,6 +70,13 @@ func (h *Handler) ImportBooks(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		var pageCount *int
+		if raw := row.get("page_count", "halaman", "jumlah_halaman", "jumlah halaman"); raw != "" {
+			if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
+				pageCount = &parsed
+			}
+		}
+
 		categoryID, err := h.store.CategoryIDByName(ctx, row.get("category", "kategori"))
 		if err != nil {
 			h.internalError(w)
@@ -91,6 +98,7 @@ func (h *Handler) ImportBooks(w http.ResponseWriter, r *http.Request) {
 			Year:       year,
 			ISBN:       row.get("isbn"),
 			Language:   "Indonesia",
+			PageCount:  pageCount,
 			Synopsis:   strPtr(row.get("synopsis", "sinopsis")),
 			Stock:      stock,
 		})

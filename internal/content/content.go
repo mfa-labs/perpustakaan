@@ -110,3 +110,98 @@ func aboutIcon(title string) string {
 		return "📌"
 	}
 }
+
+// OrgNode is one box in the organization chart.
+type OrgNode struct {
+	Position string    `json:"position"`
+	Name     string    `json:"name"`
+	Children []OrgNode `json:"children"`
+}
+
+// orgNode is the mutable build form of OrgNode; the tree is assembled with
+// pointers so that growing a parent's children never invalidates a node that is
+// still on the parsing stack.
+type orgNode struct {
+	position string
+	name     string
+	children []*orgNode
+}
+
+// ParseOrganization parses the organization chart content: one box per line,
+// indentation for depth, "Jabatan | Nama" (a ":" separator is also accepted,
+// and a line without a separator is treated as a position without a name).
+//
+// Depth comes from the relative indentation, so two spaces, four spaces or tabs
+// all work. A line that is indented deeper than its predecessor by more than one
+// level simply attaches to the nearest open parent instead of erroring.
+func ParseOrganization(raw string) []OrgNode {
+	type frame struct {
+		indent int
+		node   *orgNode
+	}
+
+	var roots []*orgNode
+	var stack []frame
+
+	for _, line := range strings.Split(raw, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		indent := leadingIndent(line)
+		position, name := splitOrgLine(strings.TrimSpace(line))
+		if position == "" {
+			continue
+		}
+
+		for len(stack) > 0 && indent <= stack[len(stack)-1].indent {
+			stack = stack[:len(stack)-1]
+		}
+
+		node := &orgNode{position: position, name: name}
+		if len(stack) == 0 {
+			roots = append(roots, node)
+		} else {
+			parent := stack[len(stack)-1].node
+			parent.children = append(parent.children, node)
+		}
+		stack = append(stack, frame{indent: indent, node: node})
+	}
+
+	return toOrgNodes(roots)
+}
+
+func toOrgNodes(nodes []*orgNode) []OrgNode {
+	out := []OrgNode{}
+	for _, node := range nodes {
+		out = append(out, OrgNode{
+			Position: node.position,
+			Name:     node.name,
+			Children: toOrgNodes(node.children),
+		})
+	}
+	return out
+}
+
+func leadingIndent(line string) int {
+	width := 0
+	for _, r := range line {
+		switch r {
+		case ' ':
+			width++
+		case '\t':
+			width += 2
+		default:
+			return width
+		}
+	}
+	return width
+}
+
+func splitOrgLine(line string) (string, string) {
+	for _, separator := range []string{"|", ":"} {
+		if index := strings.Index(line, separator); index >= 0 {
+			return strings.TrimSpace(line[:index]), strings.TrimSpace(line[index+len(separator):])
+		}
+	}
+	return strings.TrimSpace(line), ""
+}

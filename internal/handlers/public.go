@@ -392,6 +392,24 @@ func (h *Handler) PublicProfil(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// PublicOrganization returns the organization chart boxes and signature block.
+func (h *Handler) PublicOrganization(w http.ResponseWriter, r *http.Request) {
+	raw, err := h.store.SettingValue(r.Context(), "organization_content", "")
+	if err != nil {
+		h.internalError(w)
+		return
+	}
+	signature, err := h.store.SettingValue(r.Context(), "organization_signature", "")
+	if err != nil {
+		h.internalError(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"nodes":     content.ParseOrganization(raw),
+		"signature": signature,
+	})
+}
+
 // faqItem is one question/answer pair stored as JSON.
 type faqItem struct {
 	Question string `json:"question"`

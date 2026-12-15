@@ -9,6 +9,7 @@
       { section: 'Utama' },
       { key: 'dashboard', label: 'Dashboard', href: '/app' },
       { key: 'books', label: 'Buku', href: '/app/books' },
+      { key: 'digital-books', label: 'Buku Digital', href: '/app/digital-books' },
       { key: 'categories', label: 'Kategori', href: '/app/categories' },
       { key: 'loans', label: 'Peminjaman', href: '/app/loans' },
       { key: 'returns', label: 'Pengembalian', href: '/app/loans/return' },
@@ -29,6 +30,7 @@
       { section: 'Utama' },
       { key: 'dashboard', label: 'Dashboard', href: '/app' },
       { key: 'books', label: 'Buku', href: '/app/books' },
+      { key: 'digital-books', label: 'Buku Digital', href: '/app/digital-books' },
       { key: 'loans', label: 'Peminjaman', href: '/app/loans' },
       { key: 'returns', label: 'Pengembalian', href: '/app/loans/return' },
       { key: 'fines', label: 'Denda', href: '/app/fines' },
@@ -44,7 +46,8 @@
     siswa: [
       { section: 'Utama' },
       { key: 'dashboard', label: 'Dashboard', href: '/app' },
-      { key: 'my-loans', label: 'Peminjaman Saya', href: '/app/my-loans' }
+      { key: 'my-loans', label: 'Peminjaman Saya', href: '/app/my-loans' },
+      { key: 'digital-books', label: 'Buku Digital', href: '/app/digital-books' }
     ]
   };
 

@@ -10,7 +10,8 @@ func TestPublicPagesRender(t *testing.T) {
 	srv := newServer(t)
 	pages := []string{
 		"/", "/katalog", "/katalog/1", "/statistik", "/pojok-literasi",
-		"/pojok-literasi/kirim", "/pojok-literasi/1", "/sop", "/profil", "/faq",
+		"/pojok-literasi/kirim", "/pojok-literasi/1", "/sop", "/profil",
+		"/struktur-organisasi", "/faq",
 		"/pengumuman", "/pengumuman/1", "/hubungi-kami", "/log-kunjungan",
 	}
 	for _, page := range pages {
@@ -175,6 +176,56 @@ func TestAnnouncementWorkflow(t *testing.T) {
 	}
 	if rec := doJSON(t, srv, http.MethodGet, "/api/public/announcements/"+id, nil, ""); rec.Code != http.StatusOK {
 		t.Errorf("published detail: %d, want 200", rec.Code)
+	}
+}
+
+func TestPublicOrganization(t *testing.T) {
+	srv := newServer(t)
+
+	body := decodeJSON(t, doJSON(t, srv, http.MethodGet, "/api/public/organization", nil, ""))
+	nodes, _ := body["nodes"].([]any)
+	if len(nodes) != 1 {
+		t.Fatalf("nodes = %v, want a single root", body["nodes"])
+	}
+	root := nodes[0].(map[string]any)
+	if root["position"] != "Kepala Sekolah" {
+		t.Errorf("root position = %v", root["position"])
+	}
+	children, _ := root["children"].([]any)
+	if len(children) != 2 {
+		t.Fatalf("children = %v, want 2", root["children"])
+	}
+	if children[1].(map[string]any)["position"] != "Kepala Perpustakaan" {
+		t.Errorf("second child = %v", children[1])
+	}
+	units, _ := children[1].(map[string]any)["children"].([]any)
+	if len(units) != 4 {
+		t.Errorf("library units = %v, want 4", units)
+	}
+	if signature, _ := body["signature"].(string); !strings.Contains(signature, "Kepala Perpustakaan") {
+		t.Errorf("signature = %q", body["signature"])
+	}
+}
+
+func TestPublicOrganizationHandlesEmptySetting(t *testing.T) {
+	srv := newServer(t)
+	token := staffToken(t, srv)
+
+	if rec := doJSON(t, srv, http.MethodPut, "/api/settings", map[string]any{
+		"organization_content":   "",
+		"organization_signature": "",
+	}, token); rec.Code != http.StatusOK {
+		t.Fatalf("update settings: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec := doJSON(t, srv, http.MethodGet, "/api/public/organization", nil, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("organization: %d", rec.Code)
+	}
+	body := decodeJSON(t, rec)
+	nodes, ok := body["nodes"].([]any)
+	if !ok || len(nodes) != 0 {
+		t.Errorf("nodes = %v, want empty array", body["nodes"])
 	}
 }
 

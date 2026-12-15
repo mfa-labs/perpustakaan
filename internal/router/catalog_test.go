@@ -195,10 +195,30 @@ func TestBookValidation(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status %d, want 422", rec.Code)
 	}
-	for _, field := range []string{"title", "author", "publisher", "year", "isbn", "language", "stock", "categoryId"} {
+	for _, field := range []string{"title", "author", "publisher", "year", "language", "stock", "categoryId"} {
 		if !hasError(t, rec, field) {
 			t.Errorf("expected error for %s in %s", field, rec.Body.String())
 		}
+	}
+}
+
+func TestBookISBNIsOptional(t *testing.T) {
+	srv := newServer(t)
+	token := staffToken(t, srv)
+
+	fields := validBookFields(t, srv, token)
+	fields["isbn"] = ""
+	first := doMultipart(t, srv, http.MethodPost, "/api/books", fields, nil, token)
+	if first.Code != http.StatusCreated {
+		t.Fatalf("book without isbn: %d %s", first.Code, first.Body.String())
+	}
+	if got := decodeJSON(t, first)["isbn"]; got != "" {
+		t.Errorf("isbn: got %v, want empty", got)
+	}
+
+	second := doMultipart(t, srv, http.MethodPost, "/api/books", fields, nil, token)
+	if second.Code != http.StatusCreated {
+		t.Fatalf("second book without isbn: %d %s", second.Code, second.Body.String())
 	}
 }
 

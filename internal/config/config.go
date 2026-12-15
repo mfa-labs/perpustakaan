@@ -36,6 +36,9 @@ func Load() Config {
 // CoverDir is where uploaded book covers are stored.
 func (c Config) CoverDir() string { return filepath.Join(c.UploadDir, "covers") }
 
+// EbookDir is where uploaded digital book files are stored.
+func (c Config) EbookDir() string { return filepath.Join(c.UploadDir, "ebooks") }
+
 // TokenLifetime returns the token TTL for a session, applying sane fallbacks so
 // an unset value never yields immediately-expired tokens.
 func (c Config) TokenLifetime(remember bool) time.Duration {

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Direktori Buku Digital — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-100">
+    <template id="page-content">
+        <div class="mb-5 rounded-xl bg-white p-4 shadow-sm">
+            <div class="flex flex-wrap items-center gap-3">
+                <input id="search" type="search" placeholder="Cari judul, pengarang, nama berkas…"
+                    class="min-w-56 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
+                <button id="toggle-form" type="button"
+                    class="hidden rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">+ Unggah Buku Digital</button>
+            </div>
+            <div id="directories" class="mt-4 flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="form-panel" class="mb-5 hidden rounded-xl bg-white p-5 shadow-sm">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 id="form-title" class="text-sm font-semibold text-slate-700">Unggah Buku Digital</h2>
+                <button id="cancel-form" type="button" class="text-sm text-slate-500 hover:underline">Batal</button>
+            </div>
+            <form id="ebook-form" class="grid gap-4 sm:grid-cols-2">
+                <input type="hidden" id="ebook-id">
+                <label class="block text-sm">
+                    <span class="mb-1 block text-slate-600">Judul</span>
+                    <input id="ebook-title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </label>
+                <label class="block text-sm">
+                    <span class="mb-1 block text-slate-600">Pengarang</span>
+                    <input id="ebook-author" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </label>
+                <label class="block text-sm">
+                    <span class="mb-1 block text-slate-600">Direktori</span>
+                    <input id="ebook-directory" list="directory-options" placeholder="Umum"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <datalist id="directory-options"></datalist>
+                </label>
+                <label class="block text-sm">
+                    <span class="mb-1 block text-slate-600">Berkas (PDF / EPUB, maks. 50 MB)</span>
+                    <input id="ebook-file" type="file" accept=".pdf,.epub,application/pdf,application/epub+zip"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <span id="file-hint" class="mt-1 block text-xs text-slate-400"></span>
+                </label>
+                <label class="block text-sm">
+                    <span class="mb-1 block text-slate-600">Atau tautan URL (tanpa upload berkas)</span>
+                    <input id="ebook-url" type="url" placeholder="https://…"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <span class="mt-1 block text-xs text-slate-400">Jika URL diisi, berkas tidak perlu diunggah.</span>
+                </label>
+                <label class="block text-sm sm:col-span-2">
+                    <span class="mb-1 block text-slate-600">Deskripsi (opsional)</span>
+                    <textarea id="ebook-description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </label>
+                <div class="sm:col-span-2">
+                    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Simpan</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="reader" class="fixed inset-0 z-50 hidden bg-slate-900/70 p-4">
+            <div class="mx-auto flex h-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                    <p id="reader-title" class="truncate text-sm font-semibold text-slate-700"></p>
+                    <div class="flex items-center gap-2">
+                        <div id="epub-nav" class="hidden items-center gap-2">
+                            <button id="epub-prev" type="button"
+                                class="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-50">&lsaquo; Sebelumnya</button>
+                            <button id="epub-next" type="button"
+                                class="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-50">Berikutnya &rsaquo;</button>
+                        </div>
+                        <button id="reader-close" type="button"
+                            class="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-50">Tutup</button>
+                    </div>
+                </div>
+                <div id="reader-body" class="relative min-h-0 flex-1 bg-slate-100">
+                    <iframe id="reader-frame" class="hidden h-full w-full" title="Pembaca Buku Digital"></iframe>
+                    <div id="reader-epub" class="relative hidden h-full w-full"></div>
+                    <p id="reader-note" class="hidden p-8 text-center text-sm text-slate-500"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-xl bg-white shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">Judul</th>
+                            <th class="px-4 py-3">Direktori</th>
+                            <th class="px-4 py-3">Berkas</th>
+                            <th class="px-4 py-3">Diunggah</th>
+                            <th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="p-4"></div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script>
+        App.mount({
+            title: 'Direktori Buku Digital',
+            active: 'digital-books',
+            onReady: function (user) {
+                var canManage = user.role === 'admin' || user.role === 'pustakawan';
+                var state = { page: 1, search: '', directory: '' };
+                var directoryNames = [];
+
+                function formatSize(bytes) {
+                    var n = Number(bytes) || 0;
+                    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+                    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+                    return n + ' B';
+                }
+
+                function loadDirectories() {
+                    return api.get('/api/digital-books/directories').then(function (res) {
+                        directoryNames = (res.data || []).map(function (dir) { return dir.name; });
+                        var html = '<button type="button" data-dir="" class="rounded-full px-3 py-1 text-xs font-medium ' +
+                            (state.directory === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') +
+                            '">Semua</button>';
+                        (res.data || []).forEach(function (dir) {
+                            var active = state.directory === dir.name;
+                            html += '<button type="button" data-dir="' + App.escapeHtml(dir.name) + '" class="rounded-full px-3 py-1 text-xs font-medium ' +
+                                (active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' +
+                                App.escapeHtml(dir.name) + ' <span class="opacity-60">(' + dir.count + ')</span></button>';
+                        });
+                        ui.setHtml('directories', html);
+                        ui.el('directory-options').innerHTML = directoryNames.map(function (name) {
+                            return '<option value="' + App.escapeHtml(name) + '"></option>';
+                        }).join('');
+                        ui.el('directories').querySelectorAll('button[data-dir]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                state.directory = button.getAttribute('data-dir');
+                                state.page = 1;
+                                loadDirectories().then(load);
+                            });
+                        });
+                    });
+                }
+
+                function load() {
+                    return api.get('/api/digital-books', {
+                        page: state.page,
+                        search: state.search,
+                        directory: state.directory,
+                        per_page: 12
+                    }).then(function (res) {
+                        var rows = ui.el('rows');
+                        if (!res.data.length) {
+                            rows.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada buku digital' +
+                                (state.directory ? ' di direktori ini' : '') + '.</td></tr>';
+                        } else {
+                            rows.innerHTML = res.data.map(function (book) {
+                                var isLink = !!book.url;
+                                var linkLabel = isLink && /\.pdf($|\?)/i.test(book.url) ? 'Baca PDF' : 'Buka';
+                                var actions = isLink
+                                    ? '<a href="' + App.escapeHtml(book.url) + '" target="_blank" rel="noopener noreferrer" class="text-emerald-600 hover:underline">' + linkLabel + '</a>'
+                                    : '<button type="button" data-read="' + book.id + '" data-title="' +
+                                        App.escapeHtml(book.title) + '" data-mime="' + App.escapeHtml(book.mime_type) +
+                                        '" class="text-emerald-600 hover:underline">Baca</button>';
+                                if (canManage) {
+                                    actions += '<button type="button" data-edit="' + book.id + '" class="ml-3 text-slate-600 hover:underline">Edit</button>' +
+                                        '<button type="button" data-delete="' + book.id + '" class="ml-3 text-rose-600 hover:underline">Hapus</button>';
+                                }
+                                var fileCell = isLink
+                                    ? '<p class="text-xs text-slate-500 break-all">' + App.escapeHtml(book.url) + '</p>' +
+                                        '<p class="text-xs">' + ui.badge('Tautan eksternal', 'amber') + '</p>'
+                                    : '<p class="font-mono text-xs text-slate-500">' + App.escapeHtml(book.file_name) + '</p>' +
+                                        '<p class="text-xs text-slate-500">' + formatSize(book.file_size) + ' · ' + App.escapeHtml(book.mime_type) + '</p>';
+                                return '<tr>' +
+                                    '<td class="px-4 py-3"><p class="font-medium text-slate-800">' + App.escapeHtml(book.title) + '</p>' +
+                                        '<p class="text-xs text-slate-400">' + App.escapeHtml(book.author) +
+                                        (book.description ? ' · ' + App.escapeHtml(book.description) : '') + '</p></td>' +
+                                    '<td class="px-4 py-3">' + ui.badge(book.directory, 'blue') + '</td>' +
+                                    '<td class="px-4 py-3">' + fileCell + '</td>' +
+                                    '<td class="px-4 py-3 text-slate-600">' + App.escapeHtml(book.uploaded_by_name || '-') + '</td>' +
+                                    '<td class="px-4 py-3 text-right whitespace-nowrap">' + actions + '</td></tr>';
+                            }).join('');
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) {
+                            state.page = page;
+                            load();
+                        });
+                        rows.querySelectorAll('button[data-read]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                openReader(button.getAttribute('data-read'), button.getAttribute('data-title'),
+                                    button.getAttribute('data-mime'));
+                            });
+                        });
+                        rows.querySelectorAll('button[data-edit]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                openForm(Number(button.getAttribute('data-edit')));
+                            });
+                        });
+                        rows.querySelectorAll('button[data-delete]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                remove(Number(button.getAttribute('data-delete')));
+                            });
+                        });
+                    });
+                }
+
+                var readerUrl = null;
+                var epubBook = null;
+                var epubRendition = null;
+                var epubScriptPromise = null;
+
+                function loadEpubScript() {
+                    if (window.ePub) return Promise.resolve();
+                    if (epubScriptPromise) return epubScriptPromise;
+                    epubScriptPromise = new Promise(function (resolve, reject) {
+                        var script = document.createElement('script');
+                        script.src = 'https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js';
+                        script.onload = function () { resolve(); };
+                        script.onerror = function () {
+                            epubScriptPromise = null;
+                            reject(new Error('Gagal memuat pembaca EPUB.'));
+                        };
+                        document.head.appendChild(script);
+                    });
+                    return epubScriptPromise;
+                }
+
+                function closeReader() {
+                    ui.el('reader').classList.add('hidden');
+                    ui.el('reader-frame').src = 'about:blank';
+                    ui.el('reader-frame').classList.add('hidden');
+                    ui.el('reader-note').classList.add('hidden');
+                    ui.el('reader-epub').classList.add('hidden');
+                    ui.el('epub-nav').classList.add('hidden');
+                    ui.el('epub-nav').classList.remove('flex');
+                    if (readerUrl) {
+                        URL.revokeObjectURL(readerUrl);
+                        readerUrl = null;
+                    }
+                    if (epubRendition) {
+                        try { epubRendition.destroy(); } catch (e) {}
+                        epubRendition = null;
+                    }
+                    if (epubBook) {
+                        try { epubBook.destroy(); } catch (e) {}
+                        epubBook = null;
+                    }
+                    ui.el('reader-epub').innerHTML = '';
+                }
+
+                function openEpub(id) {
+                    var container = ui.el('reader-epub');
+                    var note = ui.el('reader-note');
+                    container.classList.remove('hidden');
+                    note.textContent = 'Memuat buku…';
+                    note.classList.remove('hidden');
+
+                    Promise.all([
+                        api.blob('/api/digital-books/' + id + '/file'),
+                        loadEpubScript()
+                    ]).then(function (results) {
+                        if (ui.el('reader').classList.contains('hidden')) return;
+                        return results[0].arrayBuffer().then(function (buffer) {
+                            if (ui.el('reader').classList.contains('hidden')) return;
+                            epubBook = window.ePub(buffer);
+                            epubRendition = epubBook.renderTo('reader-epub', {
+                                width: '100%',
+                                height: '100%',
+                                spread: 'auto'
+                            });
+                            return epubRendition.display().then(function () {
+                                note.classList.add('hidden');
+                                ui.el('epub-nav').classList.remove('hidden');
+                                ui.el('epub-nav').classList.add('flex');
+                            });
+                        });
+                    }).catch(function (err) {
+                        container.classList.add('hidden');
+                        note.textContent = err && err.message ? err.message : 'Gagal membuka EPUB.';
+                        note.classList.remove('hidden');
+                    });
+                }
+
+                function openReader(id, title, mime) {
+                    closeReader();
+                    var modal = ui.el('reader');
+                    var frame = ui.el('reader-frame');
+                    var note = ui.el('reader-note');
+                    ui.el('reader-title').textContent = title || 'Buku Digital';
+                    modal.classList.remove('hidden');
+
+                    if (mime === 'application/epub+zip') {
+                        openEpub(id);
+                        return;
+                    }
+                    if (mime !== 'application/pdf') {
+                        note.textContent = 'Format berkas ini belum didukung untuk dibaca langsung.';
+                        note.classList.remove('hidden');
+                        return;
+                    }
+                    api.blobUrl('/api/digital-books/' + id + '/file').then(function (url) {
+                        if (ui.el('reader').classList.contains('hidden')) {
+                            URL.revokeObjectURL(url);
+                            return;
+                        }
+                        readerUrl = url;
+                        frame.src = url;
+                        frame.classList.remove('hidden');
+                    }).catch(function (err) {
+                        note.textContent = ui.firstError(err);
+                        note.classList.remove('hidden');
+                    });
+                }
+
+                function openForm(id) {
+                    var panel = ui.el('form-panel');
+                    var form = ui.el('ebook-form');
+                    form.reset();
+                    ui.el('ebook-id').value = '';
+                    ui.el('form-title').textContent = 'Unggah Buku Digital';
+                    ui.el('file-hint').textContent = '';
+                    panel.classList.remove('hidden');
+                    if (id) {
+                        api.get('/api/digital-books/' + id).then(function (book) {
+                            ui.el('ebook-id').value = book.id;
+                            ui.el('form-title').textContent = 'Edit Buku Digital';
+                            ui.el('ebook-title').value = book.title;
+                            ui.el('ebook-author').value = book.author;
+                            ui.el('ebook-directory').value = book.directory;
+                            ui.el('ebook-description').value = book.description || '';
+                            ui.el('ebook-url').value = book.url || '';
+                            ui.el('file-hint').textContent = book.url
+                                ? 'Buku ini berupa tautan eksternal. Kosongkan URL untuk beralih ke berkas.'
+                                : 'Berkas saat ini: ' + book.file_name + ' (kosongkan untuk mempertahankan)';
+                        }).catch(function (err) {
+                            App.flash(ui.firstError(err), 'error');
+                        });
+                    }
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+                function remove(id) {
+                    if (!window.confirm('Hapus buku digital ini beserta berkasnya?')) return;
+                    api.del('/api/digital-books/' + id).then(function () {
+                        App.flash('Buku digital berhasil dihapus.');
+                        loadDirectories().then(load);
+                    }).catch(function (err) {
+                        App.flash(ui.firstError(err), 'error');
+                    });
+                }
+
+                ui.el('reader-close').addEventListener('click', closeReader);
+                ui.el('epub-prev').addEventListener('click', function () {
+                    if (epubRendition) epubRendition.prev();
+                });
+                ui.el('epub-next').addEventListener('click', function () {
+                    if (epubRendition) epubRendition.next();
+                });
+
+                if (canManage) {
+                    ui.el('toggle-form').classList.remove('hidden');
+                    ui.el('toggle-form').addEventListener('click', function () { openForm(0); });
+                    ui.el('cancel-form').addEventListener('click', function () {
+                        ui.el('form-panel').classList.add('hidden');
+                    });
+                    ui.el('ebook-form').addEventListener('submit', function (event) {
+                        event.preventDefault();
+                        var id = ui.el('ebook-id').value;
+                        var data = new FormData();
+                        data.append('title', ui.el('ebook-title').value);
+                        data.append('author', ui.el('ebook-author').value);
+                        data.append('directory', ui.el('ebook-directory').value);
+                        data.append('description', ui.el('ebook-description').value);
+                        data.append('url', ui.el('ebook-url').value);
+                        var fileInput = ui.el('ebook-file');
+                        if (fileInput.files.length) data.append('file', fileInput.files[0]);
+
+                        var request = id
+                            ? api.request('PUT', '/api/digital-books/' + id, data)
+                            : api.request('POST', '/api/digital-books', data);
+                        request.then(function () {
+                            App.flash(id ? 'Buku digital berhasil diperbarui.' : 'Buku digital berhasil diunggah.');
+                            ui.el('form-panel').classList.add('hidden');
+                            loadDirectories().then(load);
+                        }).catch(function (err) {
+                            App.flash(ui.firstError(err), 'error');
+                        });
+                    });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value;
+                    state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+
+                loadDirectories().then(load).catch(function (err) {
+                    App.flash(ui.firstError(err), 'error');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

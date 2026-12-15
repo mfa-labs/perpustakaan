@@ -18,7 +18,7 @@ func TestBookImportTemplate(t *testing.T) {
 		t.Errorf("content-type = %q", rec.Header().Get("Content-Type"))
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "title,author,publisher,year,isbn,stock,synopsis,category") {
+	if !strings.Contains(body, "title,author,publisher,year,isbn,page_count,stock,synopsis,category") {
 		t.Errorf("unexpected header: %q", body)
 	}
 
@@ -71,6 +71,64 @@ func TestBookImportWithAliasesAndNewCategory(t *testing.T) {
 	afterTotal := after["meta"].(map[string]any)["total"].(float64)
 	if afterTotal != beforeTotal+1 {
 		t.Errorf("book total = %v, want %v", afterTotal, beforeTotal+1)
+	}
+}
+
+func TestBookImportStoresPageCount(t *testing.T) {
+	srv := newServer(t)
+	token := staffToken(t, srv)
+
+	csvBody := "title,author,publisher,year,isbn,page_count,stock,category\n" +
+		"Buku Berhalaman,Penulis,Penerbit,2019,,529,2,Novel\n" +
+		"Buku Tanpa Halaman,Penulis,Penerbit,2019,,,2,Novel\n"
+
+	rec := doMultipart(t, srv, http.MethodPost, "/api/books/import", nil,
+		&filePart{field: "csv_file", filename: "buku.csv", data: []byte(csvBody)}, token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("import: %d %s", rec.Code, rec.Body.String())
+	}
+	if got := decodeJSON(t, rec)["success_count"].(float64); got != 2 {
+		t.Fatalf("success_count = %v, want 2", got)
+	}
+
+	pageCountFor := func(title string) any {
+		t.Helper()
+		list := decodeJSON(t, doGet(t, srv, "/api/books", map[string]string{"search": title}, token))
+		data, _ := list["data"].([]any)
+		if len(data) != 1 {
+			t.Fatalf("%s: got %d results, want 1", title, len(data))
+		}
+		return data[0].(map[string]any)["page_count"]
+	}
+
+	if got := pageCountFor("Buku Berhalaman"); got != float64(529) {
+		t.Errorf("page_count = %v, want 529", got)
+	}
+	if got := pageCountFor("Buku Tanpa Halaman"); got != nil {
+		t.Errorf("page_count = %v, want null", got)
+	}
+}
+
+func TestBookImportAcceptsHalamanAlias(t *testing.T) {
+	srv := newServer(t)
+	token := staffToken(t, srv)
+
+	csvBody := "judul,pengarang,penerbit,tahun,halaman,stok,kategori\n" +
+		"Buku Alias,Penulis,Penerbit,2019,321,2,Novel\n"
+
+	rec := doMultipart(t, srv, http.MethodPost, "/api/books/import", nil,
+		&filePart{field: "csv_file", filename: "buku.csv", data: []byte(csvBody)}, token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("import: %d %s", rec.Code, rec.Body.String())
+	}
+
+	list := decodeJSON(t, doGet(t, srv, "/api/books", map[string]string{"search": "Buku Alias"}, token))
+	data, _ := list["data"].([]any)
+	if len(data) != 1 {
+		t.Fatalf("got %d results, want 1", len(data))
+	}
+	if got := data[0].(map[string]any)["page_count"]; got != float64(321) {
+		t.Errorf("page_count = %v, want 321", got)
 	}
 }
 

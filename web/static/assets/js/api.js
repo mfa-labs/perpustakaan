@@ -90,7 +90,24 @@
     post: function (url, body) { return request('POST', url, body); },
     put: function (url, body) { return request('PUT', url, body); },
     del: function (url) { return request('DELETE', url); },
-    request: request
+    request: request,
+    blob: function (url) {
+      var headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      return fetch(url, { headers: headers, credentials: 'same-origin' }).then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return null; }).then(function (parsed) {
+            throw APIError(res.status, parsed);
+          });
+        }
+        return res.blob();
+      });
+    },
+    blobUrl: function (url) {
+      return api.blob(url).then(function (blob) {
+        return URL.createObjectURL(blob);
+      });
+    }
   };
 
   global.api = api;

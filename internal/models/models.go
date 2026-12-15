@@ -63,6 +63,30 @@ type Book struct {
 	UpdatedAt      string    `json:"updated_at"`
 }
 
+// DigitalBook is an uploaded e-book file grouped into a directory.
+type DigitalBook struct {
+	ID             int64   `json:"id"`
+	Title          string  `json:"title"`
+	Author         string  `json:"author"`
+	Directory      string  `json:"directory"`
+	Description    *string `json:"description"`
+	FileName       string  `json:"file_name"`
+	FilePath       string  `json:"-"`
+	FileSize       int64   `json:"file_size"`
+	MimeType       string  `json:"mime_type"`
+	URL            string  `json:"url"`
+	UploadedBy     *int64  `json:"uploaded_by"`
+	UploadedByName *string `json:"uploaded_by_name,omitempty"`
+	CreatedAt      string  `json:"created_at"`
+	UpdatedAt      string  `json:"updated_at"`
+}
+
+// DigitalBookDirectory summarizes one directory of digital books.
+type DigitalBookDirectory struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
 // Loan statuses.
 const (
 	LoanActive   = "active"

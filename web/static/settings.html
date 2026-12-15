@@ -54,6 +54,10 @@
                         <textarea id="sop_content" rows="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
                     <label class="block text-sm"><span class="mb-1 block text-slate-600">Tentang / Profil (Markdown)</span>
                         <textarea id="about_content" rows="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Struktur Organisasi (indentasi 2 spasi, format <code>Jabatan | Nama</code>)</span>
+                        <textarea id="organization_content" rows="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
+                    <label class="block text-sm"><span class="mb-1 block text-slate-600">Tanda Tangan Struktur Organisasi</span>
+                        <textarea id="organization_signature" rows="5" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"></textarea></label>
                 </div>
             </section>
 
@@ -77,7 +81,8 @@
     <script>
         var SCALAR_KEYS = ['school_name', 'library_name', 'address', 'phone', 'email',
             'opening_hours_weekday', 'opening_hours_saturday', 'max_borrow', 'loan_days',
-            'fine_per_day', 'max_extension', 'sop_content', 'about_content'];
+            'fine_per_day', 'max_extension', 'sop_content', 'about_content',
+            'organization_content', 'organization_signature'];
         var faqItems = [];
 
         App.mount({

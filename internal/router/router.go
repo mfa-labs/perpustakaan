@@ -47,8 +47,9 @@ func (s *Server) routes() {
 	// Static assets.
 	s.mux.Handle("GET /assets/", http.FileServerFS(s.static))
 
-	// Uploaded files (book covers).
-	s.mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(s.cfg.UploadDir))))
+	// Uploaded book covers are public. E-books under uploads/ebooks are served
+	// only through the authenticated reader endpoint, never as static files.
+	s.mux.Handle("GET /uploads/covers/", http.StripPrefix("/uploads/covers/", http.FileServer(http.Dir(s.cfg.CoverDir()))))
 
 	s.apiRoutes()
 	s.pageRoutes()
@@ -105,6 +106,16 @@ func (s *Server) apiRoutes() {
 	s.handle("GET /api/fines/{id}", s.h.GetFine, s.auth, staff)
 	s.handle("POST /api/fines/{id}/pay", s.h.PayFine, s.auth, staff)
 
+	// Digital books (any authenticated user can browse and download; staff
+	// manage the files and their directories).
+	s.handle("GET /api/digital-books", s.h.ListDigitalBooks, s.auth)
+	s.handle("GET /api/digital-books/directories", s.h.ListDigitalBookDirectories, s.auth)
+	s.handle("GET /api/digital-books/{id}", s.h.GetDigitalBook, s.auth)
+	s.handle("GET /api/digital-books/{id}/file", s.h.ServeDigitalBookFile, s.auth)
+	s.handle("POST /api/digital-books", s.h.CreateDigitalBook, s.auth, staff)
+	s.handle("PUT /api/digital-books/{id}", s.h.UpdateDigitalBook, s.auth, staff)
+	s.handle("DELETE /api/digital-books/{id}", s.h.DeleteDigitalBook, s.auth, staff)
+
 	// Dashboard (any authenticated role).
 	s.handle("GET /api/dashboard", s.h.Dashboard, s.auth)
 
@@ -142,6 +153,7 @@ func (s *Server) apiRoutes() {
 	s.handle("GET /api/public/announcements/{id}", s.h.PublicAnnouncement)
 	s.handle("GET /api/public/sop", s.h.PublicSOP)
 	s.handle("GET /api/public/profil", s.h.PublicProfil)
+	s.handle("GET /api/public/organization", s.h.PublicOrganization)
 	s.handle("GET /api/public/faq", s.h.PublicFAQ)
 	s.handle("GET /api/public/literary-works/{id}", s.h.PublicLiteraryWork)
 
@@ -183,6 +195,7 @@ func (s *Server) pageRoutes() {
 	s.mux.Handle("GET /app/books/create", s.page("book-form.html"))
 	s.mux.Handle("GET /app/books/import", s.page("book-import.html"))
 	s.mux.Handle("GET /app/books/{id}/edit", s.page("book-form.html"))
+	s.mux.Handle("GET /app/digital-books", s.page("digital-books.html"))
 	s.mux.Handle("GET /app/users/import", s.page("users-import.html"))
 	s.mux.Handle("GET /app/categories", s.page("categories.html"))
 	s.mux.Handle("GET /app/loans", s.page("loans.html"))
@@ -217,6 +230,7 @@ func (s *Server) pageRoutes() {
 	s.mux.Handle("GET /pojok-literasi/{id}", s.page("literary-detail.html"))
 	s.mux.Handle("GET /sop", s.page("sop.html"))
 	s.mux.Handle("GET /profil", s.page("profil.html"))
+	s.mux.Handle("GET /struktur-organisasi", s.page("struktur-organisasi.html"))
 	s.mux.Handle("GET /faq", s.page("faq.html"))
 	s.mux.Handle("GET /pengumuman", s.page("pengumuman.html"))
 	s.mux.Handle("GET /pengumuman/{id}", s.page("pengumuman-detail.html"))

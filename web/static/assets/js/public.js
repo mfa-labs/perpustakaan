@@ -9,6 +9,7 @@
     { key: 'announcements', label: 'Pengumuman', href: '/pengumuman' },
     { key: 'sop', label: 'SOP', href: '/sop' },
     { key: 'profil', label: 'Profil', href: '/profil' },
+    { key: 'struktur', label: 'Struktur', href: '/struktur-organisasi' },
     { key: 'faq', label: 'FAQ', href: '/faq' },
     { key: 'contact', label: 'Hubungi Kami', href: '/hubungi-kami' }
   ];

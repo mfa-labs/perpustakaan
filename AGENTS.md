@@ -82,12 +82,13 @@ HTML pages are separate static files served by `pageRoutes`.
 | Announcements | `GET/POST /api/announcements`, `PUT/DELETE /api/announcements/{id}`, `POST /{id}/publish` |
 | Settings | `GET /api/settings` (staff), `PUT /api/settings` (admin) |
 | Reports | `GET /api/reports/{loans,returns,fines,inventory,visit,loan-history}`, `.../visit/export`, `.../loan-history/export` |
-| Public | `GET /api/public/{home,katalog,books/{id},statistik,literary-works,literary-works/{id},announcements,announcements/{id},sop,profil,faq,contact-info}` |
+| Public | `GET /api/public/{home,katalog,books/{id},statistik,literary-works,literary-works/{id},announcements,announcements/{id},sop,profil,organization,faq,contact-info}` |
 | Public writes | `POST /api/public/literary-works`, `POST /api/page-visits` |
 
 ### Pages
 - Public: `/`, `/katalog`, `/katalog/{id}`, `/statistik`, `/pojok-literasi`,
-  `/pojok-literasi/kirim`, `/pojok-literasi/{id}`, `/sop`, `/profil`, `/faq`,
+  `/pojok-literasi/kirim`, `/pojok-literasi/{id}`, `/sop`, `/profil`,
+  `/struktur-organisasi`, `/faq`,
   `/pengumuman`, `/pengumuman/{id}`, `/hubungi-kami`, `/log-kunjungan`
 - Auth shell: `/login`, `/register`, `/ganti-password`, `/app`, `/app/*`
   (dashboard, books, categories, users, loans, fines, guest-books, visit-logs,
@@ -158,6 +159,8 @@ HTML pages are separate static files served by `pageRoutes`.
   the server, because the page HTML request carries no bearer token.
 - Settings content is stored as text in the `settings` table: `sop_content` and
   `about_content` are pseudo-Markdown parsed by `internal/content`,
+  `organization_content` is an indentation-based chart (`Jabatan | Nama`) parsed
+  by the same package with `organization_signature` as its signature block, and
   `faq_content` is a JSON string.
 
 ## Tests

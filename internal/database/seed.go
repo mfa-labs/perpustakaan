@@ -14,6 +14,11 @@ import (
 // SeedIfEmpty populates the database with the default dataset only when it has
 // no users yet, so it is safe to call on every startup.
 func SeedIfEmpty(db *sql.DB, cfg config.Config) error {
+	// The digital book directory is reference data, so it is topped up on every
+	// startup even when the rest of the dataset is already present.
+	if err := seedDigitalBookLinks(db); err != nil {
+		return err
+	}
 	var count int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count); err != nil {
 		return fmt.Errorf("count users: %w", err)
@@ -22,6 +27,30 @@ func SeedIfEmpty(db *sql.DB, cfg config.Config) error {
 		return nil
 	}
 	return seed(db, cfg)
+}
+
+// seedDigitalBookLinks inserts any missing ebook link entries idempotently.
+func seedDigitalBookLinks(db *sql.DB) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	now := timeutil.NowString()
+	for _, d := range seedDigitalBooks {
+		if _, err := tx.Exec(
+			`INSERT INTO digital_books
+			   (title, author, directory, description, file_name, file_path, file_size,
+			    mime_type, url, uploaded_by, created_at, updated_at)
+			 SELECT ?, ?, ?, ?, '', '', 0, '', ?, NULL, ?, ?
+			 WHERE NOT EXISTS (SELECT 1 FROM digital_books WHERE url = ?)`,
+			d.Title, d.Author, d.Directory, d.Description, d.URL, now, now, d.URL,
+		); err != nil {
+			return fmt.Errorf("seed digital book %s: %w", d.Title, err)
+		}
+	}
+	return tx.Commit()
 }
 
 func seed(db *sql.DB, cfg config.Config) error {
