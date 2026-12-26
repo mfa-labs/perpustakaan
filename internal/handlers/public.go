@@ -213,6 +213,37 @@ func (h *Handler) PublicStatistik(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// PublicDigitalBooks lists digital books for the public catalogue. Metadata is
+// visible without logging in; reading still requires an authenticated session.
+func (h *Handler) PublicDigitalBooks(w http.ResponseWriter, r *http.Request) {
+	page, perPage, offset := httpx.Pagination(r, 12, 100)
+	books, total, err := h.store.ListDigitalBooks(r.Context(), store.DigitalBookFilter{
+		Search:    httpx.Query(r, "search"),
+		Directory: httpx.Query(r, "directory"),
+		Limit:     perPage,
+		Offset:    offset,
+	})
+	if err != nil {
+		h.internalError(w)
+		return
+	}
+	items := make([]models.PublicDigitalBook, 0, len(books))
+	for _, book := range books {
+		items = append(items, models.PublicDigitalBook{
+			ID:          book.ID,
+			Title:       book.Title,
+			Author:      book.Author,
+			Directory:   book.Directory,
+			Description: book.Description,
+			MimeType:    book.MimeType,
+			FileSize:    book.FileSize,
+			IsLink:      book.URL != "",
+			CreatedAt:   book.CreatedAt,
+		})
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List{Data: items, Meta: httpx.NewMeta(page, perPage, total)})
+}
+
 // PublicLiteraryWorks lists approved literary works.
 func (h *Handler) PublicLiteraryWorks(w http.ResponseWriter, r *http.Request) {
 	approved := true

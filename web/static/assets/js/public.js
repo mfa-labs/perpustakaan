@@ -4,6 +4,7 @@
 
   var LINKS = [
     { key: 'katalog', label: 'Katalog', href: '/katalog' },
+    { key: 'digital-books', label: 'Buku Digital', href: '/buku-digital' },
     { key: 'literary', label: 'Pojok Literasi', href: '/pojok-literasi' },
     { key: 'statistik', label: 'Statistik', href: '/statistik' },
     { key: 'announcements', label: 'Pengumuman', href: '/pengumuman' },
@@ -44,15 +45,15 @@
               '<span class="leading-tight"><span class="block text-sm font-semibold text-slate-900">' + App.escapeHtml(name) + '</span>' +
               '<span class="block text-xs text-slate-400">' + App.escapeHtml(school) + '</span></span>' +
             '</a>' +
-            '<nav class="hidden items-center gap-1 lg:flex">' +
+            '<nav class="hidden items-center gap-1 xl:flex">' +
               LINKS.map(function (link) { return linkHtml(link, active); }).join('') +
               '<a href="/login" class="ml-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Masuk</a>' +
             '</nav>' +
-            '<button type="button" @click="open = !open" aria-label="Buka menu" class="rounded-lg border border-slate-300 p-2 text-slate-600 lg:hidden">' +
+            '<button type="button" @click="open = !open" aria-label="Buka menu" class="rounded-lg border border-slate-300 p-2 text-slate-600 xl:hidden">' +
               '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>' +
             '</button>' +
           '</div>' +
-          '<nav x-show="open" x-cloak class="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">' +
+          '<nav x-show="open" x-cloak class="border-t border-slate-200 bg-white px-4 py-3 xl:hidden">' +
             '<div class="flex flex-col items-start gap-2">' +
               LINKS.map(function (link) { return linkHtml(link, active); }).join('') +
               '<a href="/login" class="mt-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Masuk</a>' +

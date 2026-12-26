@@ -82,11 +82,11 @@ HTML pages are separate static files served by `pageRoutes`.
 | Announcements | `GET/POST /api/announcements`, `PUT/DELETE /api/announcements/{id}`, `POST /{id}/publish` |
 | Settings | `GET /api/settings` (staff), `PUT /api/settings` (admin) |
 | Reports | `GET /api/reports/{loans,returns,fines,inventory,visit,loan-history}`, `.../visit/export`, `.../loan-history/export` |
-| Public | `GET /api/public/{home,katalog,books/{id},statistik,literary-works,literary-works/{id},announcements,announcements/{id},sop,profil,organization,faq,contact-info}` |
+| Public | `GET /api/public/{home,katalog,books/{id},statistik,literary-works,literary-works/{id},announcements,announcements/{id},sop,profil,organization,faq,contact-info}`, `GET /api/public/digital-books`, `GET /api/public/digital-books/directories` |
 | Public writes | `POST /api/public/literary-works`, `POST /api/page-visits` |
 
 ### Pages
-- Public: `/`, `/katalog`, `/katalog/{id}`, `/statistik`, `/pojok-literasi`,
+- Public: `/`, `/katalog`, `/katalog/{id}`, `/buku-digital`, `/statistik`, `/pojok-literasi`,
   `/pojok-literasi/kirim`, `/pojok-literasi/{id}`, `/sop`, `/profil`,
   `/struktur-organisasi`, `/faq`,
   `/pengumuman`, `/pengumuman/{id}`, `/hubungi-kami`, `/log-kunjungan`

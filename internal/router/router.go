@@ -156,6 +156,8 @@ func (s *Server) apiRoutes() {
 	s.handle("GET /api/public/organization", s.h.PublicOrganization)
 	s.handle("GET /api/public/faq", s.h.PublicFAQ)
 	s.handle("GET /api/public/literary-works/{id}", s.h.PublicLiteraryWork)
+	s.handle("GET /api/public/digital-books", s.h.PublicDigitalBooks)
+	s.handle("GET /api/public/digital-books/directories", s.h.ListDigitalBookDirectories)
 
 	// Public submissions (optional authentication so signed-in students are
 	// attributed).
@@ -224,6 +226,7 @@ func (s *Server) pageRoutes() {
 	// Public pages.
 	s.mux.Handle("GET /katalog", s.page("katalog.html"))
 	s.mux.Handle("GET /katalog/{id}", s.page("book-detail.html"))
+	s.mux.Handle("GET /buku-digital", s.page("buku-digital.html"))
 	s.mux.Handle("GET /statistik", s.page("statistik.html"))
 	s.mux.Handle("GET /pojok-literasi", s.page("pojok-literasi.html"))
 	s.mux.Handle("GET /pojok-literasi/kirim", s.page("submit-karya.html"))

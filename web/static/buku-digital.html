@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Buku Digital — Perpustakaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>[x-cloak]{display:none!important} body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-slate-50">
+    <template id="page-content">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900">Buku Digital</h1>
+            <p class="mt-1 text-sm text-slate-500">Telusuri koleksi buku digital perpustakaan.</p>
+        </div>
+
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+            <input id="search" type="search" placeholder="Cari judul atau pengarang…"
+                class="min-w-56 flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm">
+            <select id="directory" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">
+                <option value="">Semua Direktori</option>
+            </select>
+        </div>
+
+        <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            Untuk membaca buku digital, silakan
+            <a href="/login" class="font-semibold underline hover:text-emerald-900">login</a> atau
+            <a href="/register" class="font-semibold underline hover:text-emerald-900">register</a> terlebih dahulu.
+        </div>
+
+        <div id="books" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="pagination" class="mt-6"></div>
+
+        <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 p-4">
+            <div class="mx-auto mt-24 max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                <h2 class="text-lg font-semibold text-slate-900">Masuk untuk membaca</h2>
+                <p class="mt-2 text-sm text-slate-600">
+                    Untuk membaca <span id="login-book-title" class="font-semibold text-slate-800">buku digital ini</span>,
+                    silakan login atau register terlebih dahulu.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center gap-2">
+                    <a href="/login" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">Login</a>
+                    <a href="/register" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">Register</a>
+                    <button id="login-close" type="button" class="ml-auto rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/ui.js"></script>
+    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/public.js"></script>
+    <script>
+        Public.mount({
+            active: 'digital-books',
+            onReady: function () {
+                var state = { page: 1, search: '', directory: '' };
+                var params = new URLSearchParams(window.location.search);
+                state.search = params.get('search') || '';
+                state.directory = params.get('directory') || '';
+                ui.el('search').value = state.search;
+
+                api.get('/api/public/digital-books/directories').catch(function () { return { data: [] }; })
+                    .then(function (res) {
+                        var select = ui.el('directory');
+                        (res.data || []).forEach(function (dir) {
+                            var option = document.createElement('option');
+                            option.value = dir.name;
+                            option.textContent = dir.name + ' (' + dir.count + ')';
+                            select.appendChild(option);
+                        });
+                        if (state.directory) select.value = state.directory;
+                        return load();
+                    });
+
+                function typeBadge(book) {
+                    if (book.is_link) return ui.badge('Tautan eksternal', 'amber');
+                    if (book.mime_type === 'application/epub+zip') return ui.badge('EPUB', 'blue');
+                    return ui.badge('PDF', 'green');
+                }
+
+                function load() {
+                    return api.get('/api/public/digital-books', {
+                        page: state.page, search: state.search, directory: state.directory, per_page: 12
+                    }).then(function (res) {
+                        if (!res.data.length) {
+                            ui.setHtml('books', '<p class="text-sm text-slate-400">Tidak ada buku digital ditemukan.</p>');
+                        } else {
+                            ui.setHtml('books', res.data.map(function (book) {
+                                return '<div class="flex flex-col rounded-xl bg-white p-5 shadow-sm">' +
+                                    '<div class="mb-3 flex h-28 items-center justify-center rounded-lg bg-emerald-50 text-3xl">📘</div>' +
+                                    '<p class="text-sm font-semibold text-slate-800">' + App.escapeHtml(book.title) + '</p>' +
+                                    '<p class="mt-1 text-xs text-slate-500">' + App.escapeHtml(book.author) + '</p>' +
+                                    '<div class="mt-2 flex flex-wrap items-center gap-2">' +
+                                        ui.badge(book.directory, 'blue') + typeBadge(book) +
+                                    '</div>' +
+                                    (book.description
+                                        ? '<p class="mt-3 text-xs leading-relaxed text-slate-500">' + App.escapeHtml(book.description) + '</p>'
+                                        : '') +
+                                    '<button type="button" data-read="' + book.id + '" data-title="' +
+                                        App.escapeHtml(book.title) +
+                                        '" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">Baca</button>' +
+                                    '</div>';
+                            }).join(''));
+                        }
+                        ui.setHtml('pagination', ui.pagination(res.meta));
+                        ui.bindPagination(ui.el('pagination'), function (page) { state.page = page; load(); });
+                        ui.el('books').querySelectorAll('button[data-read]').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                var id = button.getAttribute('data-read');
+                                if (api.getToken()) {
+                                    window.location.href = '/app/digital-books?book=' + encodeURIComponent(id);
+                                    return;
+                                }
+                                ui.el('login-book-title').textContent = '“' + (button.getAttribute('data-title') || 'buku digital ini') + '”';
+                                ui.el('login-modal').classList.remove('hidden');
+                            });
+                        });
+                    });
+                }
+
+                var debounce;
+                ui.el('search').addEventListener('input', function (event) {
+                    state.search = event.target.value; state.page = 1;
+                    clearTimeout(debounce);
+                    debounce = setTimeout(load, 250);
+                });
+                ui.el('directory').addEventListener('change', function (event) {
+                    state.directory = event.target.value; state.page = 1; load();
+                });
+                ui.el('login-close').addEventListener('click', function () {
+                    ui.el('login-modal').classList.add('hidden');
+                });
+                ui.el('login-modal').addEventListener('click', function (event) {
+                    if (event.target === ui.el('login-modal')) ui.el('login-modal').classList.add('hidden');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

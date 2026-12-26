@@ -87,6 +87,20 @@ type DigitalBookDirectory struct {
 	Count int    `json:"count"`
 }
 
+// PublicDigitalBook is the public catalogue projection of a digital book:
+// metadata only, without read URLs or file paths.
+type PublicDigitalBook struct {
+	ID          int64   `json:"id"`
+	Title       string  `json:"title"`
+	Author      string  `json:"author"`
+	Directory   string  `json:"directory"`
+	Description *string `json:"description"`
+	MimeType    string  `json:"mime_type"`
+	FileSize    int64   `json:"file_size"`
+	IsLink      bool    `json:"is_link"`
+	CreatedAt   string  `json:"created_at"`
+}
+
 // Loan statuses.
 const (
 	LoanActive   = "active"

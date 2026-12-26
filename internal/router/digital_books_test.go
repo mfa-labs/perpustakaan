@@ -220,6 +220,94 @@ func TestDigitalBooksLinkEntry(t *testing.T) {
 	}
 }
 
+func TestPublicDigitalBooksSearch(t *testing.T) {
+	srv := newServer(t)
+	staff := staffToken(t, srv)
+
+	uploaded := doMultipart(t, srv, http.MethodPost, "/api/digital-books", map[string]string{
+		"title":       "Buku Publik Berkas",
+		"author":      "Penulis Publik",
+		"directory":   "Direktori Publik",
+		"description": "Deskripsi publik",
+	}, &filePart{field: "file", filename: "publik.pdf", data: pdfBytes}, staff)
+	if uploaded.Code != http.StatusCreated {
+		t.Fatalf("create uploaded: %d %s", uploaded.Code, uploaded.Body.String())
+	}
+	uploadedBook := decodeJSON(t, uploaded)
+
+	linked := doMultipart(t, srv, http.MethodPost, "/api/digital-books", map[string]string{
+		"title":     "Buku Publik Tautan",
+		"author":    "Penulis Publik",
+		"directory": "Direktori Publik",
+		"url":       "https://contoh.test/buku.pdf",
+	}, nil, staff)
+	if linked.Code != http.StatusCreated {
+		t.Fatalf("create link: %d %s", linked.Code, linked.Body.String())
+	}
+
+	// The public list is readable without a token and filters by search and
+	// directory.
+	rec := doGet(t, srv, "/api/public/digital-books", map[string]string{
+		"search":    "Buku Publik",
+		"directory": "Direktori Publik",
+	}, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("public list: %d %s", rec.Code, rec.Body.String())
+	}
+	list := decodeJSON(t, rec)
+	items, _ := list["data"].([]any)
+	if len(items) != 2 {
+		t.Fatalf("public list = %d items, want 2", len(items))
+	}
+	linkFlags := 0
+	for _, item := range items {
+		book := item.(map[string]any)
+		if _, ok := book["url"]; ok {
+			t.Errorf("public list exposes url: %v", book)
+		}
+		if _, ok := book["file_path"]; ok {
+			t.Errorf("public list exposes file_path: %v", book)
+		}
+		if _, ok := book["uploaded_by"]; ok {
+			t.Errorf("public list exposes uploaded_by: %v", book)
+		}
+		if book["is_link"] == true {
+			linkFlags++
+		}
+	}
+	if linkFlags != 1 {
+		t.Errorf("is_link count = %d, want 1", linkFlags)
+	}
+
+	// Public directories need no token either.
+	dirs := decodeJSON(t, doGet(t, srv, "/api/public/digital-books/directories", nil, ""))
+	dirData, _ := dirs["data"].([]any)
+	found := false
+	for _, item := range dirData {
+		entry := item.(map[string]any)
+		if entry["name"] == "Direktori Publik" && entry["count"].(float64) == 2 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("public directories missing Direktori Publik: %v", dirs)
+	}
+
+	// Reading the stored file still requires authentication.
+	id := strconv.Itoa(int(uploadedBook["id"].(float64)))
+	if read := doJSON(t, srv, http.MethodGet, "/api/digital-books/"+id+"/file", nil, ""); read.Code != http.StatusUnauthorized {
+		t.Errorf("unauthenticated read status = %d, want 401", read.Code)
+	}
+
+	// The public page is served.
+	page := httptest.NewRequest(http.MethodGet, "/buku-digital", nil)
+	pageRec := httptest.NewRecorder()
+	srv.ServeHTTP(pageRec, page)
+	if pageRec.Code != http.StatusOK {
+		t.Errorf("public page status = %d, want 200", pageRec.Code)
+	}
+}
+
 func TestDigitalBooksPage(t *testing.T) {
 	srv := newServer(t)
 	req := httptest.NewRequest(http.MethodGet, "/app/digital-books", nil)
