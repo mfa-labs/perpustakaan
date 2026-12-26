@@ -1,0 +1,15 @@
+.git
+.commandcode
+.DS_Store
+.env
+data
+doc
+docs
+scripts
+dist
+*.db
+*.db-shm
+*.db-wal
+*.test
+*.out
+perpus
