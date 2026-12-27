@@ -23,7 +23,7 @@ func (h *Handler) ListGuestBooks(w http.ResponseWriter, r *http.Request) {
 		filter.Approved = &approved
 	}
 
-	entries, total, err := h.store.ListGuestBooks(r.Context(), filter)
+	entries, total, err := h.store(r).ListGuestBooks(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -67,7 +67,7 @@ func (h *Handler) CreateGuestBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entry, err := h.store.CreateGuestBook(r.Context(), store.GuestBookParams{
+	entry, err := h.store(r).CreateGuestBook(r.Context(), store.GuestBookParams{
 		Name:      req.Name,
 		VisitType: models.GuestTypeSaran,
 		Message:   "[" + req.Subject + "] " + req.Message,
@@ -95,7 +95,7 @@ func (h *Handler) setGuestBookApproval(w http.ResponseWriter, r *http.Request, a
 		httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.GuestBookByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).GuestBookByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 			return
@@ -103,7 +103,7 @@ func (h *Handler) setGuestBookApproval(w http.ResponseWriter, r *http.Request, a
 		h.internalError(w)
 		return
 	}
-	entry, err := h.store.SetGuestBookApproval(r.Context(), id, approved)
+	entry, err := h.store(r).SetGuestBookApproval(r.Context(), id, approved)
 	if err != nil {
 		h.internalError(w)
 		return

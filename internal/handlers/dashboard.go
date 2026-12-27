@@ -27,62 +27,62 @@ func (h *Handler) staffDashboard(w http.ResponseWriter, r *http.Request, user *m
 	ctx := r.Context()
 	today := timeutil.Today()
 
-	totalBooks, err := h.store.CountBooks(ctx)
+	totalBooks, err := h.store(r).CountBooks(ctx)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	totalStock, err := h.store.TotalStock(ctx)
+	totalStock, err := h.store(r).TotalStock(ctx)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	totalUsers, err := h.store.CountUsers(ctx)
+	totalUsers, err := h.store(r).CountUsers(ctx)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	students, err := h.store.CountUsersByRole(ctx, models.RoleSiswa)
+	students, err := h.store(r).CountUsersByRole(ctx, models.RoleSiswa)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	librarians, err := h.store.CountUsersByRole(ctx, models.RolePustakawan)
+	librarians, err := h.store(r).CountUsersByRole(ctx, models.RolePustakawan)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	activeLoans, err := h.store.CountLoans(ctx, models.LoanActive)
+	activeLoans, err := h.store(r).CountLoans(ctx, models.LoanActive)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	overdueLoans, err := h.store.CountLoans(ctx, models.LoanOverdue)
+	overdueLoans, err := h.store(r).CountLoans(ctx, models.LoanOverdue)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	unpaidFines, err := h.store.SumUnpaidFines(ctx)
+	unpaidFines, err := h.store(r).SumUnpaidFines(ctx)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	todayLoans, err := h.store.CountLoansSince(ctx, today)
+	todayLoans, err := h.store(r).CountLoansSince(ctx, today)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	weeklyLoans, err := h.store.CountLoansSince(ctx, timeutil.FormatDate(timeutil.Now().AddDate(0, 0, -6)))
+	weeklyLoans, err := h.store(r).CountLoansSince(ctx, timeutil.FormatDate(timeutil.Now().AddDate(0, 0, -6)))
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	monthlyLoans, err := h.store.CountLoansSince(ctx, timeutil.FormatDate(timeutil.Now().AddDate(0, 0, -29)))
+	monthlyLoans, err := h.store(r).CountLoansSince(ctx, timeutil.FormatDate(timeutil.Now().AddDate(0, 0, -29)))
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	todayVisits, err := h.store.CountVisitLogsOn(ctx, today)
+	todayVisits, err := h.store(r).CountVisitLogsOn(ctx, today)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -108,12 +108,12 @@ func (h *Handler) staffDashboard(w http.ResponseWriter, r *http.Request, user *m
 func (h *Handler) studentDashboard(w http.ResponseWriter, r *http.Request, user *models.User) {
 	ctx := r.Context()
 
-	maxBorrow, err := h.store.SettingInt(ctx, "max_borrow", 3)
+	maxBorrow, err := h.store(r).SettingInt(ctx, "max_borrow", 3)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	activeLoans, _, err := h.store.ListLoans(ctx, store.LoanFilter{
+	activeLoans, _, err := h.store(r).ListLoans(ctx, store.LoanFilter{
 		Status: models.LoanActive,
 		UserID: user.ID,
 		Limit:  200,
@@ -131,7 +131,7 @@ func (h *Handler) studentDashboard(w http.ResponseWriter, r *http.Request, user 
 			overdueLoans++
 		}
 	}
-	dueSoon, err := h.store.LoansDueSoonForUser(ctx, user.ID, 3)
+	dueSoon, err := h.store(r).LoansDueSoonForUser(ctx, user.ID, 3)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -139,17 +139,17 @@ func (h *Handler) studentDashboard(w http.ResponseWriter, r *http.Request, user 
 	if dueSoon == nil {
 		dueSoon = []models.Loan{}
 	}
-	totalFines, err := h.store.SumUnpaidFinesForUser(ctx, user.ID)
+	totalFines, err := h.store(r).SumUnpaidFinesForUser(ctx, user.ID)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	totalLoans, err := h.store.CountLoansForUser(ctx, user.ID)
+	totalLoans, err := h.store(r).CountLoansForUser(ctx, user.ID)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	history, err := h.store.RecentLoansForUser(ctx, user.ID, 5)
+	history, err := h.store(r).RecentLoansForUser(ctx, user.ID, 5)
 	if err != nil {
 		h.internalError(w)
 		return

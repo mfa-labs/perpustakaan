@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Platform Admin — Tenant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body{font-family:'Inter',sans-serif}[x-cloak]{display:none!important}</style>
+</head>
+<body class="min-h-screen bg-slate-100">
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 lg:px-8">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-lg font-bold text-white">P</div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-900">Platform Admin</p>
+                    <p class="text-xs text-slate-500">Manajemen Tenant</p>
+                </div>
+            </div>
+            <nav class="hidden items-center gap-2 sm:flex">
+                <a href="/tenants" class="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white">Tenant</a>
+                <a href="/domains" class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">Domain</a>
+            </nav>
+            <div class="flex items-center gap-4">
+                <span id="admin-email" class="hidden text-sm text-slate-500 lg:inline"></span>
+                <button id="logout" type="button"
+                    class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8">
+        <div id="flash"></div>
+
+        <section class="mb-8 rounded-2xl bg-white p-6 shadow-sm">
+            <h2 class="mb-4 text-lg font-bold text-slate-900">Tambah Tenant</h2>
+            <form id="create-form" class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label for="slug" class="mb-1 block text-sm font-medium text-slate-700">Slug</label>
+                    <input id="slug" name="slug" type="text" required placeholder="smpn-1"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">
+                    <p class="mt-1 text-xs text-slate-500">Huruf kecil, angka, dan tanda hubung. Dipakai untuk folder data dan subdomain otomatis.</p>
+                </div>
+                <div>
+                    <label for="name" class="mb-1 block text-sm font-medium text-slate-700">Nama Tenant</label>
+                    <input id="name" name="name" type="text" required placeholder="SMP Negeri 1"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">
+                </div>
+                <div>
+                    <label for="kind" class="mb-1 block text-sm font-medium text-slate-700">Jenis Tenant</label>
+                    <select id="kind" name="kind"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">
+                        <option value="perpustakaan">Perpustakaan</option>
+                        <option value="website_sekolah">Website Sekolah</option>
+                        <option value="umkm">UMKM</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="domains" class="mb-1 block text-sm font-medium text-slate-700">Domain Custom (opsional)</label>
+                    <textarea id="domains" name="domains" rows="2" placeholder="perpus.smpn1.sch.id&#10;www.perpus.smpn1.sch.id"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"></textarea>
+                    <p class="mt-1 text-xs text-slate-500">Satu domain per baris atau dipisah koma. Subdomain internal <code>&lt;slug&gt;.&lt;base-domain&gt;</code> ditambahkan otomatis bila base domain aktif.</p>
+                </div>
+                <div>
+                    <label for="admin_email" class="mb-1 block text-sm font-medium text-slate-700">Email Admin Tenant (opsional)</label>
+                    <input id="admin_email" name="admin_email" type="email" placeholder="admin@sekolah.sch.id"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">
+                </div>
+                <div>
+                    <label for="admin_password" class="mb-1 block text-sm font-medium text-slate-700">Password Admin Tenant (opsional)</label>
+                    <input id="admin_password" name="admin_password" type="password" placeholder="Minimal 6 karakter"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">
+                </div>
+                <div class="md:col-span-2 flex items-center justify-end">
+                    <button id="create-submit" type="submit"
+                        class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+                        Buat Tenant
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section>
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Daftar Tenant</h2>
+            </div>
+            <div id="tenant-list" class="space-y-4"></div>
+        </section>
+    </main>
+
+    <script src="/assets/js/platform.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            var flashBox = document.getElementById('flash');
+            var listEl = document.getElementById('tenant-list');
+            var form = document.getElementById('create-form');
+            var submitBtn = document.getElementById('create-submit');
+
+            var KIND_LABELS = {
+                perpustakaan: 'Perpustakaan',
+                website_sekolah: 'Website Sekolah',
+                umkm: 'UMKM'
+            };
+
+            var STATUS_STYLES = {
+                active: 'bg-emerald-100 text-emerald-700',
+                pending: 'bg-amber-100 text-amber-700',
+                error: 'bg-rose-100 text-rose-700'
+            };
+
+            function escapeHtml(value) {
+                return String(value === undefined || value === null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function flash(message, type) {
+                var styles = type === 'error'
+                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700';
+                flashBox.innerHTML = '<div class="mb-4 rounded-lg border px-4 py-3 text-sm ' + styles + '">' +
+                    escapeHtml(message) + '</div>';
+                window.setTimeout(function () { flashBox.innerHTML = ''; }, 6000);
+            }
+
+            function errorMessage(err) {
+                if (err && err.errors) {
+                    var messages = [];
+                    Object.keys(err.errors).forEach(function (key) {
+                        (err.errors[key] || []).forEach(function (msg) { messages.push(msg); });
+                    });
+                    if (messages.length) return messages.join(' ');
+                }
+                return (err && err.message) || 'Permintaan gagal.';
+            }
+
+            function handleAuthError(err) {
+                if (err && (err.status === 401 || err.status === 403)) {
+                    platformApi.setToken(null);
+                    window.location.href = '/login';
+                    return true;
+                }
+                return false;
+            }
+
+            function domainBadge(text, styles) {
+                return '<span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ' +
+                    styles + '">' + escapeHtml(text) + '</span>';
+            }
+
+            function renderDomain(t, d) {
+                var statusClass = STATUS_STYLES[d.status] || 'bg-slate-100 text-slate-600';
+                var managedLabel = d.managed_by === 'internal' ? 'subdomain internal' :
+                    (d.managed_by === 'cloudflare' ? 'Cloudflare' : 'manual');
+                var instructions = (d.dns_instructions || []).map(function (inst) {
+                    return '<li class="font-mono text-xs text-slate-700">' +
+                        escapeHtml(inst.type) + ' ' + escapeHtml(inst.name) + ' → ' + escapeHtml(inst.value) +
+                        '</li>';
+                }).join('');
+                var details = instructions
+                    ? '<details class="mt-1 text-xs text-slate-600"><summary class="cursor-pointer font-medium">Instruksi DNS</summary>' +
+                        '<ul class="mt-1 space-y-1 rounded-lg bg-slate-50 p-2">' + instructions + '</ul></details>'
+                    : '';
+                var error = d.last_error
+                    ? '<p class="mt-1 text-xs text-rose-600">' + escapeHtml(d.last_error) + '</p>'
+                    : '';
+
+                return '' +
+                    '<div class="rounded-xl border border-slate-200 p-3">' +
+                        '<div class="flex flex-wrap items-center gap-2">' +
+                            '<span class="font-medium text-slate-800">' + escapeHtml(d.domain) + '</span>' +
+                            domainBadge(d.status || 'pending', statusClass) +
+                            '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">' + escapeHtml(managedLabel) + '</span>' +
+                            (d.cert_status ? '<span class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-700">cert: ' + escapeHtml(d.cert_status) + '</span>' : '') +
+                            (d.proxied ? '<span class="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-700">proxy</span>' : '') +
+                            '<span class="ml-auto flex items-center gap-1">' +
+                                '<button type="button" data-action="refresh-domain" data-id="' + t.id + '" data-domain="' + escapeHtml(d.domain) + '" ' +
+                                    'class="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50">Refresh</button>' +
+                                '<button type="button" data-action="remove-domain" data-id="' + t.id + '" data-domain="' + escapeHtml(d.domain) + '" ' +
+                                    'class="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50">Hapus</button>' +
+                            '</span>' +
+                        '</div>' +
+                        error +
+                        details +
+                    '</div>';
+            }
+
+            function renderTenants(tenants) {
+                if (!tenants.length) {
+                    listEl.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Belum ada tenant. Buat tenant pertama di atas.</div>';
+                    return;
+                }
+                listEl.innerHTML = tenants.map(function (t) {
+                    var kindLabel = KIND_LABELS[t.kind] || t.kind || 'Perpustakaan';
+                    var domains = (t.domains || []).map(function (d) { return renderDomain(t, d); }).join('');
+                    if (!domains) {
+                        domains = '<p class="text-xs text-slate-400">Belum ada domain</p>';
+                    }
+                    return '' +
+                        '<div class="rounded-2xl bg-white p-5 shadow-sm">' +
+                            '<div class="flex flex-wrap items-start justify-between gap-4">' +
+                                '<div>' +
+                                    '<div class="flex flex-wrap items-center gap-2">' +
+                                        '<h3 class="text-base font-bold text-slate-900">' + escapeHtml(t.name) + '</h3>' +
+                                        '<span class="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">' + escapeHtml(kindLabel) + '</span>' +
+                                    '</div>' +
+                                    '<p class="text-xs text-slate-500">slug: ' + escapeHtml(t.slug) + '</p>' +
+                                '</div>' +
+                                '<div class="flex flex-wrap gap-2">' +
+                                    '<button type="button" data-action="reset" data-id="' + t.id + '" data-name="' + escapeHtml(t.name) + '" ' +
+                                        'class="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50">Reset ke data seed</button>' +
+                                    '<button type="button" data-action="clear" data-id="' + t.id + '" data-name="' + escapeHtml(t.name) + '" ' +
+                                        'class="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50">Kosongkan data tenant</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="mt-4 space-y-2">' + domains + '</div>' +
+                            '<div class="mt-3 flex flex-wrap items-center gap-2">' +
+                                '<input type="text" placeholder="tambah domain custom, mis. perpus.sekolah.sch.id" data-role="domain-input" data-id="' + t.id + '" ' +
+                                    'class="w-72 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">' +
+                                '<label class="flex items-center gap-1.5 text-xs text-slate-600">' +
+                                    '<input type="checkbox" data-role="domain-proxy" data-id="' + t.id + '" class="rounded border-slate-300">' +
+                                    'Proxy Cloudflare</label>' +
+                                '<button type="button" data-action="add-domain" data-id="' + t.id + '" ' +
+                                    'class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Tambah domain</button>' +
+                            '</div>' +
+                        '</div>';
+                }).join('');
+            }
+
+            var tenants = [];
+
+            function loadTenants() {
+                return platformApi.get('/api/platform/tenants').then(function (res) {
+                    tenants = res.data || [];
+                    renderTenants(tenants);
+                }).catch(function (err) {
+                    if (handleAuthError(err)) return;
+                    flash(errorMessage(err), 'error');
+                });
+            }
+
+            function findTenant(id) {
+                id = Number(id);
+                for (var i = 0; i < tenants.length; i++) {
+                    if (Number(tenants[i].id) === id) return tenants[i];
+                }
+                return null;
+            }
+
+            listEl.addEventListener('click', function (event) {
+                var btn = event.target.closest('[data-action]');
+                if (!btn) return;
+                var action = btn.getAttribute('data-action');
+                var id = btn.getAttribute('data-id');
+                var tenant = findTenant(id);
+                if (!tenant) return;
+
+                if (action === 'remove-domain') {
+                    var domain = btn.getAttribute('data-domain');
+                    if (!window.confirm('Hapus domain ' + domain + ' dari tenant ' + tenant.name + '?')) return;
+                    platformApi.del('/api/platform/tenants/' + id + '/domains/' + encodeURIComponent(domain))
+                        .then(function () {
+                            flash('Domain ' + domain + ' dihapus.');
+                            return loadTenants();
+                        }).catch(function (err) {
+                            if (handleAuthError(err)) return;
+                            flash(errorMessage(err), 'error');
+                        });
+                    return;
+                }
+
+                if (action === 'refresh-domain') {
+                    var domainName = btn.getAttribute('data-domain');
+                    btn.disabled = true;
+                    btn.textContent = 'Memeriksa…';
+                    platformApi.post('/api/platform/tenants/' + id + '/domains/' + encodeURIComponent(domainName) + '/refresh', {})
+                        .then(function () {
+                            flash('Status domain ' + domainName + ' diperbarui.');
+                            return loadTenants();
+                        }).catch(function (err) {
+                            if (handleAuthError(err)) return;
+                            flash(errorMessage(err), 'error');
+                            return loadTenants();
+                        });
+                    return;
+                }
+
+                if (action === 'add-domain') {
+                    var input = listEl.querySelector('[data-role="domain-input"][data-id="' + id + '"]');
+                    var proxyBox = listEl.querySelector('[data-role="domain-proxy"][data-id="' + id + '"]');
+                    var value = input ? input.value.trim() : '';
+                    if (!value) {
+                        flash('Isi domain terlebih dahulu.', 'error');
+                        return;
+                    }
+                    var payload = { domain: value };
+                    if (proxyBox) payload.proxied = proxyBox.checked;
+                    btn.disabled = true;
+                    btn.textContent = 'Memproses…';
+                    platformApi.post('/api/platform/tenants/' + id + '/domains', payload)
+                        .then(function () {
+                            flash('Domain ' + value + ' ditambahkan.');
+                            return loadTenants();
+                        }).catch(function (err) {
+                            if (handleAuthError(err)) return;
+                            flash(errorMessage(err), 'error');
+                            return loadTenants();
+                        });
+                    return;
+                }
+
+                if (action === 'reset') {
+                    if (!window.confirm('Reset tenant ' + tenant.name + ' ke data seed? Semua data dan uploads tenant saat ini akan diganti.')) return;
+                    platformApi.post('/api/platform/tenants/' + id + '/reset', {})
+                        .then(function (res) {
+                            flash((res && res.message) || 'Tenant direset.');
+                            return loadTenants();
+                        }).catch(function (err) {
+                            if (handleAuthError(err)) return;
+                            flash(errorMessage(err), 'error');
+                        });
+                    return;
+                }
+
+                if (action === 'clear') {
+                    if (!window.confirm('Kosongkan semua data tenant ' + tenant.name + '? Semua buku, user, pengaturan, dan uploads akan dihapus. Tindakan ini tidak dapat dibatalkan.')) return;
+                    platformApi.post('/api/platform/tenants/' + id + '/clear', { confirm: true })
+                        .then(function (res) {
+                            flash((res && res.message) || 'Data tenant dikosongkan.');
+                            return loadTenants();
+                        }).catch(function (err) {
+                            if (handleAuthError(err)) return;
+                            flash(errorMessage(err), 'error');
+                        });
+                }
+            });
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                var domains = document.getElementById('domains').value
+                    .split(/[\n,]+/)
+                    .map(function (d) { return d.trim(); })
+                    .filter(function (d) { return d.length > 0; });
+
+                var payload = {
+                    slug: document.getElementById('slug').value.trim(),
+                    name: document.getElementById('name').value.trim(),
+                    kind: document.getElementById('kind').value,
+                    domains: domains,
+                    admin_email: document.getElementById('admin_email').value.trim(),
+                    admin_password: document.getElementById('admin_password').value
+                };
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Memproses…';
+                platformApi.post('/api/platform/tenants', payload).then(function (tenant) {
+                    flash('Tenant ' + tenant.name + ' berhasil dibuat.');
+                    form.reset();
+                    return loadTenants();
+                }).catch(function (err) {
+                    if (handleAuthError(err)) return;
+                    flash(errorMessage(err), 'error');
+                }).then(function () {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Buat Tenant';
+                });
+            });
+
+            document.getElementById('logout').addEventListener('click', function () {
+                platformApi.post('/api/platform/auth/logout', {}).catch(function () {}).then(function () {
+                    platformApi.setToken(null);
+                    window.location.href = '/login';
+                });
+            });
+
+            if (!platformApi.getToken()) {
+                window.location.href = '/login';
+                return;
+            }
+
+            platformApi.get('/api/platform/auth/me').then(function (admin) {
+                document.getElementById('admin-email').textContent = admin.email || '';
+                return loadTenants();
+            }).catch(function (err) {
+                if (handleAuthError(err)) return;
+                flash(errorMessage(err), 'error');
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -11,6 +11,11 @@ primary_region = 'sin'
   source = 'perpus_data'
   destination = '/data'
 
+[env]
+  PLATFORM_DOMAINS = 'su.gradiva.biz.id'
+  TENANT_BASE_DOMAIN = 'gradiva.biz.id'
+  DEFAULT_DOMAINS = ''
+
 [http_service]
   internal_port = 8080
   force_https = true

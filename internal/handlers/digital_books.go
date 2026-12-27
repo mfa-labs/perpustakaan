@@ -39,7 +39,7 @@ func (h *Handler) ListDigitalBooks(w http.ResponseWriter, r *http.Request) {
 		Limit:     perPage,
 		Offset:    offset,
 	}
-	books, total, err := h.store.ListDigitalBooks(r.Context(), filter)
+	books, total, err := h.store(r).ListDigitalBooks(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -52,7 +52,7 @@ func (h *Handler) ListDigitalBooks(w http.ResponseWriter, r *http.Request) {
 
 // ListDigitalBookDirectories returns each directory along with its book count.
 func (h *Handler) ListDigitalBookDirectories(w http.ResponseWriter, r *http.Request) {
-	dirs, err := h.store.DigitalBookDirectories(r.Context())
+	dirs, err := h.store(r).DigitalBookDirectories(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return
@@ -70,7 +70,7 @@ func (h *Handler) GetDigitalBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
 		return
 	}
-	book, err := h.store.DigitalBookByID(r.Context(), id)
+	book, err := h.store(r).DigitalBookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
@@ -101,9 +101,9 @@ func (h *Handler) CreateDigitalBook(w http.ResponseWriter, r *http.Request) {
 	params.FileSize = upload.Size
 	params.MimeType = upload.MimeType
 
-	book, err := h.store.CreateDigitalBook(r.Context(), params)
+	book, err := h.store(r).CreateDigitalBook(r.Context(), params)
 	if err != nil {
-		h.removeEbook(upload.Path)
+		h.removeEbook(r, upload.Path)
 		h.internalError(w)
 		return
 	}
@@ -117,7 +117,7 @@ func (h *Handler) UpdateDigitalBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.DigitalBookByID(r.Context(), id)
+	existing, err := h.store(r).DigitalBookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
@@ -142,16 +142,16 @@ func (h *Handler) UpdateDigitalBook(w http.ResponseWriter, r *http.Request) {
 		params.MimeType = upload.MimeType
 	}
 
-	book, err := h.store.UpdateDigitalBook(r.Context(), id, params)
+	book, err := h.store(r).UpdateDigitalBook(r.Context(), id, params)
 	if err != nil {
 		if upload.Provided {
-			h.removeEbook(upload.Path)
+			h.removeEbook(r, upload.Path)
 		}
 		h.internalError(w)
 		return
 	}
 	if upload.Provided || params.URL != "" {
-		h.removeEbook(existing.FilePath)
+		h.removeEbook(r, existing.FilePath)
 	}
 	httpx.JSON(w, http.StatusOK, book)
 }
@@ -163,7 +163,7 @@ func (h *Handler) DeleteDigitalBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.DigitalBookByID(r.Context(), id)
+	existing, err := h.store(r).DigitalBookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
@@ -172,11 +172,11 @@ func (h *Handler) DeleteDigitalBook(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.DeleteDigitalBook(r.Context(), id); err != nil {
+	if err := h.store(r).DeleteDigitalBook(r.Context(), id); err != nil {
 		h.internalError(w)
 		return
 	}
-	h.removeEbook(existing.FilePath)
+	h.removeEbook(r, existing.FilePath)
 	httpx.JSON(w, http.StatusOK, httpx.Message{Message: "Buku digital berhasil dihapus."})
 }
 
@@ -187,7 +187,7 @@ func (h *Handler) ServeDigitalBookFile(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
 		return
 	}
-	book, err := h.store.DigitalBookByID(r.Context(), id)
+	book, err := h.store(r).DigitalBookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku digital tidak ditemukan.")
@@ -206,7 +206,7 @@ func (h *Handler) ServeDigitalBookFile(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Berkas tidak ditemukan.")
 		return
 	}
-	file, err := os.Open(filepath.Join(h.cfg.UploadDir, rel))
+	file, err := os.Open(filepath.Join(h.uploadDir(r), rel))
 	if err != nil {
 		if os.IsNotExist(err) {
 			httpx.Error(w, http.StatusNotFound, "Berkas tidak ditemukan.")
@@ -358,10 +358,10 @@ func (h *Handler) readEbook(r *http.Request) (ebookUpload, error) {
 	if err != nil {
 		return ebookUpload{}, err
 	}
-	if err := os.MkdirAll(h.cfg.EbookDir(), 0o755); err != nil {
+	if err := os.MkdirAll(h.ebookDir(r), 0o755); err != nil {
 		return ebookUpload{}, err
 	}
-	destination := filepath.Join(h.cfg.EbookDir(), name)
+	destination := filepath.Join(h.ebookDir(r), name)
 	out, err := os.Create(destination)
 	if err != nil {
 		return ebookUpload{}, err
@@ -392,9 +392,9 @@ func displayFileName(original, ext string) string {
 }
 
 // removeEbook deletes a stored file, ignoring missing files.
-func (h *Handler) removeEbook(relPath string) {
+func (h *Handler) removeEbook(r *http.Request, relPath string) {
 	if relPath == "" {
 		return
 	}
-	_ = os.Remove(filepath.Join(h.cfg.UploadDir, relPath))
+	_ = os.Remove(filepath.Join(h.uploadDir(r), relPath))
 }

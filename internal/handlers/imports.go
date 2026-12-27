@@ -77,20 +77,20 @@ func (h *Handler) ImportBooks(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		categoryID, err := h.store.CategoryIDByName(ctx, row.get("category", "kategori"))
+		categoryID, err := h.store(r).CategoryIDByName(ctx, row.get("category", "kategori"))
 		if err != nil {
 			h.internalError(w)
 			return
 		}
 		if categoryID == 0 {
-			categoryID, err = h.store.CategoryIDByName(ctx, "Lainnya")
+			categoryID, err = h.store(r).CategoryIDByName(ctx, "Lainnya")
 			if err != nil {
 				h.internalError(w)
 				return
 			}
 		}
 
-		_, err = h.store.CreateBook(ctx, store.BookParams{
+		_, err = h.store(r).CreateBook(ctx, store.BookParams{
 			CategoryID: categoryID,
 			Title:      title,
 			Author:     author,
@@ -133,7 +133,7 @@ func (h *Handler) ImportStudents(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		exists, err := h.store.NISNExists(ctx, nisn, 0)
+		exists, err := h.store(r).NISNExists(ctx, nisn, 0)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -158,7 +158,7 @@ func (h *Handler) ImportStudents(w http.ResponseWriter, r *http.Request) {
 		}
 
 		nisnValue := nisn
-		if _, err := h.store.CreateUser(ctx, store.CreateUserParams{
+		if _, err := h.store(r).CreateUser(ctx, store.CreateUserParams{
 			NISN:         &nisnValue,
 			Name:         name,
 			Email:        email,

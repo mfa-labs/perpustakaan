@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	"perpus/internal/auth"
@@ -12,17 +13,37 @@ import (
 	"perpus/internal/httpx"
 	"perpus/internal/models"
 	"perpus/internal/store"
+	"perpus/internal/tenant"
 )
 
 // Handler holds the dependencies shared by API handlers.
 type Handler struct {
-	cfg   config.Config
-	store *store.Store
+	cfg config.Config
 }
 
 // New returns a Handler.
-func New(cfg config.Config, st *store.Store) *Handler {
-	return &Handler{cfg: cfg, store: st}
+func New(cfg config.Config) *Handler {
+	return &Handler{cfg: cfg}
+}
+
+// store returns the tenant-scoped store attached to the request context.
+func (h *Handler) store(r *http.Request) *store.Store {
+	return tenant.MustRuntime(r.Context()).Store
+}
+
+// uploadDir returns the tenant's uploads root directory.
+func (h *Handler) uploadDir(r *http.Request) string {
+	return tenant.MustRuntime(r.Context()).UploadDir
+}
+
+// coverDir returns the tenant's book cover directory.
+func (h *Handler) coverDir(r *http.Request) string {
+	return filepath.Join(h.uploadDir(r), "covers")
+}
+
+// ebookDir returns the tenant's digital book directory.
+func (h *Handler) ebookDir(r *http.Request) string {
+	return filepath.Join(h.uploadDir(r), "ebooks")
 }
 
 // currentUser returns the authenticated user for a request.

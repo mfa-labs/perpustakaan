@@ -20,7 +20,7 @@ var contactKeys = []string{
 }
 
 func (h *Handler) publicSettings(r *http.Request) (map[string]string, error) {
-	all, err := h.store.Settings(r.Context())
+	all, err := h.store(r).Settings(r.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -51,26 +51,26 @@ func (h *Handler) PublicHome(w http.ResponseWriter, r *http.Request) {
 	}
 	today := timeutil.Today()
 
-	totalBooks, _ := h.store.CountBooks(ctx)
-	totalStock, _ := h.store.TotalStock(ctx)
-	totalUsers, _ := h.store.CountUsers(ctx)
-	totalVisits, _ := h.store.CountVisitLogs(ctx)
-	activeLoans, _ := h.store.CountLoans(ctx, models.LoanActive)
-	todayVisits, _ := h.store.CountVisitLogsOn(ctx, today)
+	totalBooks, _ := h.store(r).CountBooks(ctx)
+	totalStock, _ := h.store(r).TotalStock(ctx)
+	totalUsers, _ := h.store(r).CountUsers(ctx)
+	totalVisits, _ := h.store(r).CountVisitLogs(ctx)
+	activeLoans, _ := h.store(r).CountLoans(ctx, models.LoanActive)
+	todayVisits, _ := h.store(r).CountVisitLogsOn(ctx, today)
 
 	approved := true
-	works, _, err := h.store.ListLiterary(ctx, store.LiteraryFilter{Approved: &approved, Featured: true, Limit: 3})
+	works, _, err := h.store(r).ListLiterary(ctx, store.LiteraryFilter{Approved: &approved, Featured: true, Limit: 3})
 	if err != nil {
 		h.internalError(w)
 		return
 	}
 	published := true
-	announcements, _, err := h.store.ListAnnouncements(ctx, store.AnnouncementFilter{Published: &published, Limit: 3})
+	announcements, _, err := h.store(r).ListAnnouncements(ctx, store.AnnouncementFilter{Published: &published, Limit: 3})
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	recent, err := h.store.RecentBooks(ctx, 5)
+	recent, err := h.store(r).RecentBooks(ctx, 5)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -93,7 +93,7 @@ func (h *Handler) PublicHome(w http.ResponseWriter, r *http.Request) {
 // PublicKatalog returns the public catalogue (only books in stock).
 func (h *Handler) PublicKatalog(w http.ResponseWriter, r *http.Request) {
 	page, perPage, offset := httpx.Pagination(r, 12, 100)
-	books, total, err := h.store.ListBooks(r.Context(), store.BookFilter{
+	books, total, err := h.store(r).ListBooks(r.Context(), store.BookFilter{
 		Search:      httpx.Query(r, "search"),
 		CategoryID:  int64(httpx.QueryInt(r, "category_id", 0)),
 		OnlyInStock: true,
@@ -117,7 +117,7 @@ func (h *Handler) PublicBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
 		return
 	}
-	book, err := h.store.BookByID(r.Context(), id)
+	book, err := h.store(r).BookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
@@ -134,36 +134,36 @@ func (h *Handler) PublicStatistik(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	today := timeutil.Today()
 
-	pageToday, _ := h.store.CountPageVisitsOn(ctx, today)
-	pageTotal, _ := h.store.CountPageVisits(ctx)
-	pageDaily, err := h.store.DailyPageVisitCounts(ctx, 7)
+	pageToday, _ := h.store(r).CountPageVisitsOn(ctx, today)
+	pageTotal, _ := h.store(r).CountPageVisits(ctx)
+	pageDaily, err := h.store(r).DailyPageVisitCounts(ctx, 7)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
 
-	visitToday, _ := h.store.CountVisitLogsOn(ctx, today)
-	visitTotal, _ := h.store.CountVisitLogs(ctx)
-	visitDaily, err := h.store.DailyVisitCounts(ctx, 7)
+	visitToday, _ := h.store(r).CountVisitLogsOn(ctx, today)
+	visitTotal, _ := h.store(r).CountVisitLogs(ctx)
+	visitDaily, err := h.store(r).DailyVisitCounts(ctx, 7)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
 
-	loanDaily, err := h.store.DailyLoanCounts(ctx, 7)
+	loanDaily, err := h.store(r).DailyLoanCounts(ctx, 7)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	loanTotal, _ := h.store.CountLoans(ctx, "")
-	activeLoans, _ := h.store.CountLoans(ctx, models.LoanActive)
+	loanTotal, _ := h.store(r).CountLoans(ctx, "")
+	activeLoans, _ := h.store(r).CountLoans(ctx, models.LoanActive)
 
-	categories, err := h.store.PopularCategories(ctx, 5)
+	categories, err := h.store(r).PopularCategories(ctx, 5)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	latest, err := h.store.RecentBooks(ctx, 5)
+	latest, err := h.store(r).RecentBooks(ctx, 5)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -172,11 +172,11 @@ func (h *Handler) PublicStatistik(w http.ResponseWriter, r *http.Request) {
 		latest = []models.Book{}
 	}
 
-	totalBooks, _ := h.store.CountBooks(ctx)
-	totalCopies, _ := h.store.TotalStock(ctx)
-	totalMembers, _ := h.store.CountUsers(ctx)
-	totalCategories, _ := h.store.CountCategories(ctx)
-	popularBooks, err := h.store.PopularBooks(ctx, 5)
+	totalBooks, _ := h.store(r).CountBooks(ctx)
+	totalCopies, _ := h.store(r).TotalStock(ctx)
+	totalMembers, _ := h.store(r).CountUsers(ctx)
+	totalCategories, _ := h.store(r).CountCategories(ctx)
+	popularBooks, err := h.store(r).PopularBooks(ctx, 5)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -217,7 +217,7 @@ func (h *Handler) PublicStatistik(w http.ResponseWriter, r *http.Request) {
 // visible without logging in; reading still requires an authenticated session.
 func (h *Handler) PublicDigitalBooks(w http.ResponseWriter, r *http.Request) {
 	page, perPage, offset := httpx.Pagination(r, 12, 100)
-	books, total, err := h.store.ListDigitalBooks(r.Context(), store.DigitalBookFilter{
+	books, total, err := h.store(r).ListDigitalBooks(r.Context(), store.DigitalBookFilter{
 		Search:    httpx.Query(r, "search"),
 		Directory: httpx.Query(r, "directory"),
 		Limit:     perPage,
@@ -256,7 +256,7 @@ func (h *Handler) PublicLiteraryWorks(w http.ResponseWriter, r *http.Request) {
 		Limit:    perPage,
 		Offset:   offset,
 	}
-	works, total, err := h.store.ListLiterary(r.Context(), filter)
+	works, total, err := h.store(r).ListLiterary(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -274,7 +274,7 @@ func (h *Handler) PublicLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	work, err := h.store.LiteraryByID(r.Context(), id)
+	work, err := h.store(r).LiteraryByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
@@ -330,7 +330,7 @@ func (h *Handler) PublicSubmitWork(w http.ResponseWriter, r *http.Request) {
 		userID = &user.ID
 	}
 
-	work, err := h.store.CreateLiterary(r.Context(), store.LiteraryParams{
+	work, err := h.store(r).CreateLiterary(r.Context(), store.LiteraryParams{
 		UserID:      userID,
 		Title:       req.Title,
 		AuthorName:  req.AuthorName,
@@ -353,7 +353,7 @@ func (h *Handler) PublicSubmitWork(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) PublicAnnouncements(w http.ResponseWriter, r *http.Request) {
 	page, perPage, offset := httpx.Pagination(r, 10, 100)
 	published := true
-	items, total, err := h.store.ListAnnouncements(r.Context(), store.AnnouncementFilter{
+	items, total, err := h.store(r).ListAnnouncements(r.Context(), store.AnnouncementFilter{
 		Published: &published,
 		Limit:     perPage,
 		Offset:    offset,
@@ -375,7 +375,7 @@ func (h *Handler) PublicAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 		return
 	}
-	item, err := h.store.AnnouncementByID(r.Context(), id)
+	item, err := h.store(r).AnnouncementByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
@@ -393,7 +393,7 @@ func (h *Handler) PublicAnnouncement(w http.ResponseWriter, r *http.Request) {
 
 // PublicSOP returns the parsed SOP sections.
 func (h *Handler) PublicSOP(w http.ResponseWriter, r *http.Request) {
-	raw, err := h.store.SettingValue(r.Context(), "sop_content", "")
+	raw, err := h.store(r).SettingValue(r.Context(), "sop_content", "")
 	if err != nil {
 		h.internalError(w)
 		return
@@ -406,7 +406,7 @@ func (h *Handler) PublicSOP(w http.ResponseWriter, r *http.Request) {
 
 // PublicProfil returns the parsed profile sections and library identity.
 func (h *Handler) PublicProfil(w http.ResponseWriter, r *http.Request) {
-	raw, err := h.store.SettingValue(r.Context(), "about_content", "")
+	raw, err := h.store(r).SettingValue(r.Context(), "about_content", "")
 	if err != nil {
 		h.internalError(w)
 		return
@@ -425,12 +425,12 @@ func (h *Handler) PublicProfil(w http.ResponseWriter, r *http.Request) {
 
 // PublicOrganization returns the organization chart boxes and signature block.
 func (h *Handler) PublicOrganization(w http.ResponseWriter, r *http.Request) {
-	raw, err := h.store.SettingValue(r.Context(), "organization_content", "")
+	raw, err := h.store(r).SettingValue(r.Context(), "organization_content", "")
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	signature, err := h.store.SettingValue(r.Context(), "organization_signature", "")
+	signature, err := h.store(r).SettingValue(r.Context(), "organization_signature", "")
 	if err != nil {
 		h.internalError(w)
 		return
@@ -449,7 +449,7 @@ type faqItem struct {
 
 // PublicFAQ returns the FAQ items.
 func (h *Handler) PublicFAQ(w http.ResponseWriter, r *http.Request) {
-	raw, err := h.store.SettingValue(r.Context(), "faq_content", "[]")
+	raw, err := h.store(r).SettingValue(r.Context(), "faq_content", "[]")
 	if err != nil {
 		h.internalError(w)
 		return
@@ -481,7 +481,7 @@ func (h *Handler) RecordPageVisit(w http.ResponseWriter, r *http.Request) {
 	if user, ok := auth.User(r.Context()); ok {
 		userID = &user.ID
 	}
-	if err := h.store.RecordPageVisit(r.Context(), path, &ip, &userAgent, userID); err != nil {
+	if err := h.store(r).RecordPageVisit(r.Context(), path, &ip, &userAgent, userID); err != nil {
 		h.internalError(w)
 		return
 	}

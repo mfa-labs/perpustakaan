@@ -2,7 +2,8 @@
 package router
 
 import (
-	"database/sql"
+	"context"
+	"errors"
 	"io/fs"
 	"log"
 	"net/http"
@@ -14,54 +15,73 @@ import (
 	"perpus/internal/handlers"
 	"perpus/internal/httpx"
 	"perpus/internal/models"
-	"perpus/internal/store"
+	"perpus/internal/platform"
+	"perpus/internal/tenant"
 	"perpus/web"
 )
 
 // Server holds the dependencies shared by all HTTP handlers.
 type Server struct {
-	cfg    config.Config
-	db     *sql.DB
-	store  *store.Store
-	h      *handlers.Handler
-	static fs.FS
-	mux    *http.ServeMux
+	cfg         config.Config
+	mgr         *tenant.Manager
+	h           *handlers.Handler
+	ph          *platform.Handler
+	static      fs.FS
+	tenantMux   *http.ServeMux
+	platformMux *http.ServeMux
 }
 
-// New builds the HTTP handler for the application.
-func New(cfg config.Config, db *sql.DB) http.Handler {
-	st := store.New(db)
+// New builds the HTTP handler for the application. Requests are dispatched by
+// Host: platform domains serve the tenant-admin panel, every other domain is
+// resolved to a tenant and served from that tenant's own database and uploads.
+func New(cfg config.Config, mgr *tenant.Manager) http.Handler {
 	s := &Server{
-		cfg:    cfg,
-		db:     db,
-		store:  st,
-		h:      handlers.New(cfg, st),
-		static: web.Static(),
-		mux:    http.NewServeMux(),
+		cfg:         cfg,
+		mgr:         mgr,
+		h:           handlers.New(cfg),
+		ph:          platform.New(cfg, mgr),
+		static:      web.Static(),
+		tenantMux:   http.NewServeMux(),
+		platformMux: http.NewServeMux(),
 	}
-	s.routes()
-	return s.logger(s.recoverer(s.mux))
-}
-
-func (s *Server) routes() {
-	// Static assets.
-	s.mux.Handle("GET /assets/", http.FileServerFS(s.static))
-
-	// Uploaded book covers are public. E-books under uploads/ebooks are served
-	// only through the authenticated reader endpoint, never as static files.
-	s.mux.Handle("GET /uploads/covers/", http.StripPrefix("/uploads/covers/", http.FileServer(http.Dir(s.cfg.CoverDir()))))
-
+	s.tenantRoutes()
 	s.apiRoutes()
 	s.pageRoutes()
+	s.platformRoutes()
+
+	tenantHandler := s.tenantMiddleware(s.tenantMux)
+
+	root := http.NewServeMux()
+	root.HandleFunc("GET /api/health", s.handleHealth)
+	root.Handle("GET /assets/", http.FileServerFS(s.static))
+	root.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.cfg.IsPlatformHost(r.Host) {
+			s.platformMux.ServeHTTP(w, r)
+			return
+		}
+		tenantHandler.ServeHTTP(w, r)
+	}))
+	return s.logger(s.recoverer(root))
+}
+
+func (s *Server) tenantRoutes() {
+	// Uploaded book covers are served from the resolved tenant's upload dir.
+	// E-books under uploads/ebooks are served only through the authenticated
+	// reader endpoint, never as static files.
+	s.tenantMux.Handle("GET /uploads/covers/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rt, ok := tenant.RuntimeFrom(r.Context())
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		http.StripPrefix("/uploads/covers/", http.FileServer(http.Dir(rt.CoverDir()))).ServeHTTP(w, r)
+	}))
 
 	// Fallback.
-	s.mux.HandleFunc("/", s.handleNotFound)
+	s.tenantMux.HandleFunc("/", s.handleNotFound)
 }
 
 func (s *Server) apiRoutes() {
-	// Health.
-	s.mux.HandleFunc("GET /api/health", s.handleHealth)
-
 	// Authentication (public).
 	s.handle("POST /api/auth/login", s.h.Login)
 	s.handle("POST /api/auth/register", s.h.Register)
@@ -106,8 +126,7 @@ func (s *Server) apiRoutes() {
 	s.handle("GET /api/fines/{id}", s.h.GetFine, s.auth, staff)
 	s.handle("POST /api/fines/{id}/pay", s.h.PayFine, s.auth, staff)
 
-	// Digital books (any authenticated user can browse and download; staff
-	// manage the files and their directories).
+	// Digital books (any authenticated user can browse and read; staff manage).
 	s.handle("GET /api/digital-books", s.h.ListDigitalBooks, s.auth)
 	s.handle("GET /api/digital-books/directories", s.h.ListDigitalBookDirectories, s.auth)
 	s.handle("GET /api/digital-books/{id}", s.h.GetDigitalBook, s.auth)
@@ -159,9 +178,8 @@ func (s *Server) apiRoutes() {
 	s.handle("GET /api/public/digital-books", s.h.PublicDigitalBooks)
 	s.handle("GET /api/public/digital-books/directories", s.h.ListDigitalBookDirectories)
 
-	// Public submissions (optional authentication so signed-in students are
-	// attributed).
-	optional := auth.Optional(s.store)
+	// Public submissions (optional authentication).
+	optional := auth.Optional(s.tenantTokenStore)
 	s.handle("POST /api/public/literary-works", s.h.PublicSubmitWork, optional)
 	s.handle("POST /api/page-visits", s.h.RecordPageVisit, optional)
 
@@ -188,83 +206,173 @@ func (s *Server) apiRoutes() {
 }
 
 func (s *Server) pageRoutes() {
-	s.mux.Handle("GET /{$}", s.page("index.html"))
-	s.mux.Handle("GET /login", s.page("login.html"))
-	s.mux.Handle("GET /register", s.page("register.html"))
-	s.mux.Handle("GET /ganti-password", s.page("ganti-password.html"))
-	s.mux.Handle("GET /app", s.page("app.html"))
-	s.mux.Handle("GET /app/books", s.page("books.html"))
-	s.mux.Handle("GET /app/books/create", s.page("book-form.html"))
-	s.mux.Handle("GET /app/books/import", s.page("book-import.html"))
-	s.mux.Handle("GET /app/books/{id}/edit", s.page("book-form.html"))
-	s.mux.Handle("GET /app/digital-books", s.page("digital-books.html"))
-	s.mux.Handle("GET /app/users/import", s.page("users-import.html"))
-	s.mux.Handle("GET /app/categories", s.page("categories.html"))
-	s.mux.Handle("GET /app/loans", s.page("loans.html"))
-	s.mux.Handle("GET /app/loans/create", s.page("loan-process.html"))
-	s.mux.Handle("GET /app/loans/return", s.page("loan-return.html"))
-	s.mux.Handle("GET /app/fines", s.page("fines.html"))
-	s.mux.Handle("GET /app/fines/pay", s.page("fine-process.html"))
-	s.mux.Handle("GET /app/my-loans", s.page("my-loans.html"))
-	s.mux.Handle("GET /app/guest-books", s.page("guest-books.html"))
-	s.mux.Handle("GET /app/visit-logs", s.page("visit-logs.html"))
-	s.mux.Handle("GET /app/reports/loans", s.page("report-loans.html"))
-	s.mux.Handle("GET /app/reports/returns", s.page("report-returns.html"))
-	s.mux.Handle("GET /app/reports/fines", s.page("report-fines.html"))
-	s.mux.Handle("GET /app/reports/inventory", s.page("report-inventory.html"))
-	s.mux.Handle("GET /app/reports/visit", s.page("report-visit.html"))
-	s.mux.Handle("GET /app/reports/loan-history", s.page("report-loan-history.html"))
-	s.mux.Handle("GET /app/users", s.page("users.html"))
-	s.mux.Handle("GET /app/literary-works", s.page("literary-works.html"))
-	s.mux.Handle("GET /app/literary-works/create", s.page("literary-works-form.html"))
-	s.mux.Handle("GET /app/literary-works/{id}/edit", s.page("literary-works-form.html"))
-	s.mux.Handle("GET /app/announcements", s.page("announcements.html"))
-	s.mux.Handle("GET /app/announcements/create", s.page("announcements-form.html"))
-	s.mux.Handle("GET /app/announcements/{id}/edit", s.page("announcements-form.html"))
-	s.mux.Handle("GET /app/settings", s.page("settings.html"))
+	s.tenantMux.Handle("GET /{$}", s.page("index.html"))
+	s.tenantMux.Handle("GET /login", s.page("login.html"))
+	s.tenantMux.Handle("GET /register", s.page("register.html"))
+	s.tenantMux.Handle("GET /ganti-password", s.page("ganti-password.html"))
+	s.tenantMux.Handle("GET /app", s.page("app.html"))
+	s.tenantMux.Handle("GET /app/books", s.page("books.html"))
+	s.tenantMux.Handle("GET /app/books/create", s.page("book-form.html"))
+	s.tenantMux.Handle("GET /app/books/import", s.page("book-import.html"))
+	s.tenantMux.Handle("GET /app/books/{id}/edit", s.page("book-form.html"))
+	s.tenantMux.Handle("GET /app/digital-books", s.page("digital-books.html"))
+	s.tenantMux.Handle("GET /app/users/import", s.page("users-import.html"))
+	s.tenantMux.Handle("GET /app/categories", s.page("categories.html"))
+	s.tenantMux.Handle("GET /app/loans", s.page("loans.html"))
+	s.tenantMux.Handle("GET /app/loans/create", s.page("loan-process.html"))
+	s.tenantMux.Handle("GET /app/loans/return", s.page("loan-return.html"))
+	s.tenantMux.Handle("GET /app/fines", s.page("fines.html"))
+	s.tenantMux.Handle("GET /app/fines/pay", s.page("fine-process.html"))
+	s.tenantMux.Handle("GET /app/my-loans", s.page("my-loans.html"))
+	s.tenantMux.Handle("GET /app/guest-books", s.page("guest-books.html"))
+	s.tenantMux.Handle("GET /app/visit-logs", s.page("visit-logs.html"))
+	s.tenantMux.Handle("GET /app/reports/loans", s.page("report-loans.html"))
+	s.tenantMux.Handle("GET /app/reports/returns", s.page("report-returns.html"))
+	s.tenantMux.Handle("GET /app/reports/fines", s.page("report-fines.html"))
+	s.tenantMux.Handle("GET /app/reports/inventory", s.page("report-inventory.html"))
+	s.tenantMux.Handle("GET /app/reports/visit", s.page("report-visit.html"))
+	s.tenantMux.Handle("GET /app/reports/loan-history", s.page("report-loan-history.html"))
+	s.tenantMux.Handle("GET /app/users", s.page("users.html"))
+	s.tenantMux.Handle("GET /app/literary-works", s.page("literary-works.html"))
+	s.tenantMux.Handle("GET /app/literary-works/create", s.page("literary-works-form.html"))
+	s.tenantMux.Handle("GET /app/literary-works/{id}/edit", s.page("literary-works-form.html"))
+	s.tenantMux.Handle("GET /app/announcements", s.page("announcements.html"))
+	s.tenantMux.Handle("GET /app/announcements/create", s.page("announcements-form.html"))
+	s.tenantMux.Handle("GET /app/announcements/{id}/edit", s.page("announcements-form.html"))
+	s.tenantMux.Handle("GET /app/settings", s.page("settings.html"))
 
 	// Public pages.
-	s.mux.Handle("GET /katalog", s.page("katalog.html"))
-	s.mux.Handle("GET /katalog/{id}", s.page("book-detail.html"))
-	s.mux.Handle("GET /buku-digital", s.page("buku-digital.html"))
-	s.mux.Handle("GET /statistik", s.page("statistik.html"))
-	s.mux.Handle("GET /pojok-literasi", s.page("pojok-literasi.html"))
-	s.mux.Handle("GET /pojok-literasi/kirim", s.page("submit-karya.html"))
-	s.mux.Handle("GET /pojok-literasi/{id}", s.page("literary-detail.html"))
-	s.mux.Handle("GET /sop", s.page("sop.html"))
-	s.mux.Handle("GET /profil", s.page("profil.html"))
-	s.mux.Handle("GET /struktur-organisasi", s.page("struktur-organisasi.html"))
-	s.mux.Handle("GET /faq", s.page("faq.html"))
-	s.mux.Handle("GET /pengumuman", s.page("pengumuman.html"))
-	s.mux.Handle("GET /pengumuman/{id}", s.page("pengumuman-detail.html"))
-	s.mux.Handle("GET /hubungi-kami", s.page("hubungi-kami.html"))
-	s.mux.Handle("GET /log-kunjungan", s.page("log-kunjungan.html"))
+	s.tenantMux.Handle("GET /katalog", s.page("katalog.html"))
+	s.tenantMux.Handle("GET /katalog/{id}", s.page("book-detail.html"))
+	s.tenantMux.Handle("GET /buku-digital", s.page("buku-digital.html"))
+	s.tenantMux.Handle("GET /statistik", s.page("statistik.html"))
+	s.tenantMux.Handle("GET /pojok-literasi", s.page("pojok-literasi.html"))
+	s.tenantMux.Handle("GET /pojok-literasi/kirim", s.page("submit-karya.html"))
+	s.tenantMux.Handle("GET /pojok-literasi/{id}", s.page("literary-detail.html"))
+	s.tenantMux.Handle("GET /sop", s.page("sop.html"))
+	s.tenantMux.Handle("GET /profil", s.page("profil.html"))
+	s.tenantMux.Handle("GET /struktur-organisasi", s.page("struktur-organisasi.html"))
+	s.tenantMux.Handle("GET /faq", s.page("faq.html"))
+	s.tenantMux.Handle("GET /pengumuman", s.page("pengumuman.html"))
+	s.tenantMux.Handle("GET /pengumuman/{id}", s.page("pengumuman-detail.html"))
+	s.tenantMux.Handle("GET /hubungi-kami", s.page("hubungi-kami.html"))
+	s.tenantMux.Handle("GET /log-kunjungan", s.page("log-kunjungan.html"))
 }
 
-// auth is the bearer-token authentication middleware.
+func (s *Server) platformRoutes() {
+	s.platformMux.Handle("GET /{$}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/login", http.StatusFound)
+	}))
+	s.platformMux.Handle("GET /login", s.page("platform-login.html"))
+	s.platformMux.Handle("GET /tenants", s.page("platform-tenants.html"))
+	s.platformMux.Handle("GET /domains", s.page("platform-domains.html"))
+
+	s.phandle("POST /api/platform/auth/login", s.ph.Login)
+	s.phandle("POST /api/platform/auth/logout", s.ph.Logout, s.ph.RequireAdmin)
+	s.phandle("GET /api/platform/auth/me", s.ph.Me, s.ph.RequireAdmin)
+
+	s.phandle("GET /api/platform/tenants", s.ph.ListTenants, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/tenants", s.ph.CreateTenant, s.ph.RequireAdmin)
+	s.phandle("PUT /api/platform/tenants/{id}", s.ph.UpdateTenant, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/tenants/{id}/domains", s.ph.AddDomain, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/tenants/{id}/domains/{domain}/refresh", s.ph.RefreshDomain, s.ph.RequireAdmin)
+	s.phandle("DELETE /api/platform/tenants/{id}/domains/{domain}", s.ph.RemoveDomain, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/tenants/{id}/reset", s.ph.ResetTenant, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/tenants/{id}/clear", s.ph.ClearTenant, s.ph.RequireAdmin)
+	s.phandle("GET /api/platform/domains/status", s.ph.DomainStatus, s.ph.RequireAdmin)
+	s.phandle("POST /api/platform/domains/setup", s.ph.SetupBaseDomain, s.ph.RequireAdmin)
+
+	s.platformMux.HandleFunc("/", s.handlePlatformNotFound)
+}
+
+// tenantMiddleware resolves the request host to a tenant and attaches that
+// tenant's runtime (DB, store, upload dir) to the context.
+func (s *Server) tenantMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := config.NormalizeHost(r.Host)
+		t, err := s.mgr.Resolve(r.Context(), host)
+		if err != nil {
+			if errors.Is(err, tenant.ErrTenantNotFound) {
+				s.tenantNotFound(w, r)
+				return
+			}
+			log.Printf("resolve tenant %q: %v", host, err)
+			httpx.Error(w, http.StatusInternalServerError, "Terjadi kesalahan pada server.")
+			return
+		}
+		rt, err := s.mgr.Runtime(r.Context(), t)
+		if err != nil {
+			log.Printf("load tenant %q: %v", t.Slug, err)
+			httpx.Error(w, http.StatusInternalServerError, "Terjadi kesalahan pada server.")
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(tenant.WithRuntime(r.Context(), rt)))
+	})
+}
+
+func (s *Server) tenantNotFound(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		httpx.Error(w, http.StatusNotFound, "Tenant tidak ditemukan.")
+		return
+	}
+	if !s.servePage(w, r, "404.html", http.StatusNotFound) {
+		http.NotFound(w, r)
+	}
+}
+
+// auth is the bearer-token authentication middleware, scoped to the request's
+// tenant runtime.
 func (s *Server) auth(next http.Handler) http.Handler {
-	return auth.Middleware(s.store)(next)
+	return auth.Middleware(s.tenantTokenStore)(next)
 }
 
-// handle registers a route pattern with an optional middleware chain applied
-// outermost-first.
+func (s *Server) tenantTokenStore(ctx context.Context) (auth.TokenStore, error) {
+	rt, ok := tenant.RuntimeFrom(ctx)
+	if !ok || rt == nil {
+		return nil, tenant.ErrTenantNotFound
+	}
+	return rt.Store, nil
+}
+
+// handle registers a tenant route pattern with an optional middleware chain
+// applied outermost-first.
 func (s *Server) handle(pattern string, handler http.HandlerFunc, mws ...func(http.Handler) http.Handler) {
 	var h http.Handler = handler
 	for i := len(mws) - 1; i >= 0; i-- {
 		h = mws[i](h)
 	}
-	s.mux.Handle(pattern, h)
+	s.tenantMux.Handle(pattern, h)
+}
+
+// phandle registers a platform route pattern with an optional middleware chain
+// applied outermost-first.
+func (s *Server) phandle(pattern string, handler http.HandlerFunc, mws ...func(http.Handler) http.Handler) {
+	var h http.Handler = handler
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	s.platformMux.Handle(pattern, h)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	status := "ok"
-	if err := s.db.PingContext(r.Context()); err != nil {
+	if err := s.mgr.Ping(r.Context()); err != nil {
 		status = "degraded"
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": status})
 }
 
 func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		httpx.Error(w, http.StatusNotFound, "Endpoint tidak ditemukan.")
+		return
+	}
+	if !s.servePage(w, r, "404.html", http.StatusNotFound) {
+		http.Error(w, "404 page not found", http.StatusNotFound)
+	}
+}
+
+func (s *Server) handlePlatformNotFound(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		httpx.Error(w, http.StatusNotFound, "Endpoint tidak ditemukan.")
 		return

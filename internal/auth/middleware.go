@@ -30,15 +30,23 @@ type TokenStore interface {
 	TouchToken(ctx context.Context, hash string) error
 }
 
+// TokenStoreProvider resolves the tenant-scoped token store for a request.
+type TokenStoreProvider func(ctx context.Context) (TokenStore, error)
+
 // Middleware authenticates requests carrying a valid `Authorization: Bearer`
 // token, loading the user into the request context. Invalid or missing tokens
 // yield 401.
-func Middleware(st TokenStore) func(http.Handler) http.Handler {
+func Middleware(provider TokenStoreProvider) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := BearerToken(r)
 			if token == "" {
 				httpx.Error(w, http.StatusUnauthorized, "Unauthenticated.")
+				return
+			}
+			st, err := provider(r.Context())
+			if err != nil {
+				httpx.Error(w, http.StatusInternalServerError, "Terjadi kesalahan pada server.")
 				return
 			}
 			hash := HashToken(token)
@@ -60,7 +68,7 @@ func Middleware(st TokenStore) func(http.Handler) http.Handler {
 // Optional loads the authenticated user when a valid token is present but never
 // rejects the request. It is used by public endpoints that behave differently
 // for signed-in users (for example, attributing a submission).
-func Optional(st TokenStore) func(http.Handler) http.Handler {
+func Optional(provider TokenStoreProvider) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := BearerToken(r)
@@ -68,12 +76,18 @@ func Optional(st TokenStore) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			user, err := st.UserByTokenHash(r.Context(), HashToken(token))
+			st, err := provider(r.Context())
 			if err != nil {
 				next.ServeHTTP(w, r)
 				return
 			}
-			_ = st.TouchToken(r.Context(), HashToken(token))
+			hash := HashToken(token)
+			user, err := st.UserByTokenHash(r.Context(), hash)
+			if err != nil {
+				next.ServeHTTP(w, r)
+				return
+			}
+			_ = st.TouchToken(r.Context(), hash)
 			next.ServeHTTP(w, r.WithContext(WithUser(r.Context(), user)))
 		})
 	}

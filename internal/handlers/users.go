@@ -20,7 +20,7 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		Offset: offset,
 	}
 
-	users, total, err := h.store.ListUsers(r.Context(), filter)
+	users, total, err := h.store(r).ListUsers(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -65,7 +65,7 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	validator.MinLen("password", req.Password, 6)
 
 	if req.Email != "" {
-		if exists, err := h.store.EmailExists(r.Context(), req.Email, 0); err != nil {
+		if exists, err := h.store(r).EmailExists(r.Context(), req.Email, 0); err != nil {
 			h.internalError(w)
 			return
 		} else if exists {
@@ -73,7 +73,7 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if req.NISN != "" {
-		if exists, err := h.store.NISNExists(r.Context(), req.NISN, 0); err != nil {
+		if exists, err := h.store(r).NISNExists(r.Context(), req.NISN, 0); err != nil {
 			h.internalError(w)
 			return
 		} else if exists {
@@ -90,7 +90,7 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	user, err := h.store.CreateUser(r.Context(), store.CreateUserParams{
+	user, err := h.store(r).CreateUser(r.Context(), store.CreateUserParams{
 		NISN:         strPtr(req.NISN),
 		Name:         req.Name,
 		Email:        req.Email,
@@ -111,7 +111,7 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.UserByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).UserByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 			return
@@ -145,7 +145,7 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Email != "" {
-		if exists, err := h.store.EmailExists(r.Context(), req.Email, id); err != nil {
+		if exists, err := h.store(r).EmailExists(r.Context(), req.Email, id); err != nil {
 			h.internalError(w)
 			return
 		} else if exists {
@@ -153,7 +153,7 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if req.NISN != "" {
-		if exists, err := h.store.NISNExists(r.Context(), req.NISN, id); err != nil {
+		if exists, err := h.store(r).NISNExists(r.Context(), req.NISN, id); err != nil {
 			h.internalError(w)
 			return
 		} else if exists {
@@ -180,7 +180,7 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		params.PasswordHash = &hash
 	}
 
-	user, err := h.store.UpdateUser(r.Context(), id, params)
+	user, err := h.store(r).UpdateUser(r.Context(), id, params)
 	if err != nil {
 		h.internalError(w)
 		return

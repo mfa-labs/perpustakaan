@@ -54,10 +54,10 @@ func (h *Handler) readCover(r *http.Request) (coverUpload, error) {
 	if err != nil {
 		return coverUpload{}, err
 	}
-	if err := os.MkdirAll(h.cfg.CoverDir(), 0o755); err != nil {
+	if err := os.MkdirAll(h.coverDir(r), 0o755); err != nil {
 		return coverUpload{}, err
 	}
-	destination := filepath.Join(h.cfg.CoverDir(), name)
+	destination := filepath.Join(h.coverDir(r), name)
 	out, err := os.Create(destination)
 	if err != nil {
 		return coverUpload{}, err
@@ -71,11 +71,11 @@ func (h *Handler) readCover(r *http.Request) (coverUpload, error) {
 }
 
 // removeCover deletes a stored cover, ignoring missing files.
-func (h *Handler) removeCover(relPath string) {
+func (h *Handler) removeCover(r *http.Request, relPath string) {
 	if relPath == "" {
 		return
 	}
-	_ = os.Remove(filepath.Join(h.cfg.UploadDir, relPath))
+	_ = os.Remove(filepath.Join(h.uploadDir(r), relPath))
 }
 
 // randomName builds a unique filename preserving the original extension.

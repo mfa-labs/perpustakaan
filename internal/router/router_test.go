@@ -1,6 +1,7 @@
 package router_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -10,29 +11,59 @@ import (
 	"testing"
 
 	"perpus/internal/config"
-	"perpus/internal/database"
 	"perpus/internal/router"
+	"perpus/internal/tenant"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
-func newServerWithDB(t *testing.T) (http.Handler, *sql.DB) {
+func newTestConfig(t *testing.T) config.Config {
 	t.Helper()
+	dir := t.TempDir()
 	cfg := config.Load()
 	cfg.BcryptCost = bcrypt.MinCost
-	cfg.UploadDir = filepath.Join(t.TempDir(), "uploads")
-	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
+	cfg.DBPath = filepath.Join(dir, "legacy.db")
+	cfg.UploadDir = filepath.Join(dir, "legacy-uploads")
+	cfg.ControlDBPath = filepath.Join(dir, "control.db")
+	cfg.TenantsDir = filepath.Join(dir, "tenants")
+	cfg.SeedDir = filepath.Join(dir, "seed")
+	cfg.PlatformDomains = []string{"admin.test"}
+	cfg.DefaultDomains = []string{"example.com"}
+	cfg.DefaultTenantSlug = "default"
+	cfg.PlatformAdminEmail = "platform@test.local"
+	cfg.PlatformAdminPassword = "password"
+	cfg.TenantBaseDomain = ""
+	cfg.CloudflareAPIToken = ""
+	cfg.CloudflareZoneID = ""
+	cfg.CloudflareProxied = false
+	cfg.FlyAPIToken = ""
+	cfg.FlyAppName = ""
+	return cfg
+}
+
+func newTestEnv(t *testing.T) (config.Config, *tenant.Manager) {
+	t.Helper()
+	cfg := newTestConfig(t)
+	mgr, err := tenant.NewManager(cfg)
 	if err != nil {
-		t.Fatalf("open: %v", err)
+		t.Fatalf("tenant manager: %v", err)
 	}
-	t.Cleanup(func() { db.Close() })
-	if err := database.Migrate(db); err != nil {
-		t.Fatalf("migrate: %v", err)
+	t.Cleanup(func() {
+		if err := mgr.Close(); err != nil {
+			t.Errorf("close manager: %v", err)
+		}
+	})
+	return cfg, mgr
+}
+
+func newServerWithDB(t *testing.T) (http.Handler, *sql.DB) {
+	t.Helper()
+	cfg, mgr := newTestEnv(t)
+	rt, err := mgr.RuntimeBySlug(context.Background(), "default")
+	if err != nil {
+		t.Fatalf("default runtime: %v", err)
 	}
-	if err := database.SeedIfEmpty(db, cfg); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	return router.New(cfg, db), db
+	return router.New(cfg, mgr), rt.DB
 }
 
 func newServer(t *testing.T) http.Handler {

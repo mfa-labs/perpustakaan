@@ -13,7 +13,7 @@ var settingKeyRe = regexp.MustCompile(`^[a-z0-9_]+$`)
 
 // GetSettings returns every setting as a key/value map.
 func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
-	settings, err := h.store.Settings(r.Context())
+	settings, err := h.store(r).Settings(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return
@@ -61,11 +61,11 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if err := h.store.SetSettings(r.Context(), values); err != nil {
+	if err := h.store(r).SetSettings(r.Context(), values); err != nil {
 		h.internalError(w)
 		return
 	}
-	settings, err := h.store.Settings(r.Context())
+	settings, err := h.store(r).Settings(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return

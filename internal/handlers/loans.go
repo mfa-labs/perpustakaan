@@ -24,7 +24,7 @@ func (h *Handler) ListLoans(w http.ResponseWriter, r *http.Request) {
 		Limit:  perPage,
 		Offset: offset,
 	}
-	loans, total, err := h.store.ListLoans(r.Context(), filter)
+	loans, total, err := h.store(r).ListLoans(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -49,7 +49,7 @@ func (h *Handler) MyLoans(w http.ResponseWriter, r *http.Request) {
 		Limit:  perPage,
 		Offset: offset,
 	}
-	loans, total, err := h.store.ListLoans(r.Context(), filter)
+	loans, total, err := h.store(r).ListLoans(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -78,7 +78,7 @@ func (h *Handler) CreateLoan(w http.ResponseWriter, r *http.Request) {
 	validator := httpx.NewValidator()
 	if req.SiswaID <= 0 {
 		validator.Add("siswaId", "Kolom siswaId wajib diisi.")
-	} else if _, err := h.store.UserByID(r.Context(), req.SiswaID); err != nil {
+	} else if _, err := h.store(r).UserByID(r.Context(), req.SiswaID); err != nil {
 		if isNotFound(err) {
 			validator.Add("siswaId", "Siswa yang dipilih tidak valid.")
 		} else {
@@ -94,7 +94,7 @@ func (h *Handler) CreateLoan(w http.ResponseWriter, r *http.Request) {
 			validator.Add("bookIds", "Buku yang dipilih tidak valid.")
 			continue
 		}
-		if _, err := h.store.BookByID(r.Context(), bookID); err != nil {
+		if _, err := h.store(r).BookByID(r.Context(), bookID); err != nil {
 			if isNotFound(err) {
 				validator.Add("bookIds", "Buku yang dipilih tidak valid.")
 			} else {
@@ -108,7 +108,7 @@ func (h *Handler) CreateLoan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loans, err := h.store.CreateLoans(r.Context(), req.SiswaID, bookIDs)
+	loans, err := h.store(r).CreateLoans(r.Context(), req.SiswaID, bookIDs)
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrMaxBorrow):
@@ -148,7 +148,7 @@ func (h *Handler) ReturnLoan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loan, fineAmount, err := h.store.ReturnLoan(r.Context(), id)
+	loan, fineAmount, err := h.store(r).ReturnLoan(r.Context(), id)
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrLoanNotActive):
@@ -173,7 +173,7 @@ func (h *Handler) ExtendLoan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loan, err := h.store.ExtendLoan(r.Context(), id)
+	loan, err := h.store(r).ExtendLoan(r.Context(), id)
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrExtensionLimit):

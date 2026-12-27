@@ -21,7 +21,7 @@ func (h *Handler) ListFines(w http.ResponseWriter, r *http.Request) {
 		filter.Paid = &paid
 	}
 
-	fines, total, err := h.store.ListFines(r.Context(), filter)
+	fines, total, err := h.store(r).ListFines(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -29,7 +29,7 @@ func (h *Handler) ListFines(w http.ResponseWriter, r *http.Request) {
 	if fines == nil {
 		fines = []models.Fine{}
 	}
-	unpaidTotal, err := h.store.SumUnpaidFines(r.Context())
+	unpaidTotal, err := h.store(r).SumUnpaidFines(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return
@@ -49,7 +49,7 @@ func (h *Handler) GetFine(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Denda tidak ditemukan.")
 		return
 	}
-	fine, err := h.store.FineByID(r.Context(), id)
+	fine, err := h.store(r).FineByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Denda tidak ditemukan.")
@@ -68,7 +68,7 @@ func (h *Handler) PayFine(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Denda tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.FineByID(r.Context(), id)
+	existing, err := h.store(r).FineByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Denda tidak ditemukan.")
@@ -82,7 +82,7 @@ func (h *Handler) PayFine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fine, err := h.store.PayFine(r.Context(), id)
+	fine, err := h.store(r).PayFine(r.Context(), id)
 	if err != nil {
 		h.internalError(w)
 		return

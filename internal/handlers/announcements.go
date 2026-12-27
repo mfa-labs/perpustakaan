@@ -40,7 +40,7 @@ func (h *Handler) ListAnnouncements(w http.ResponseWriter, r *http.Request) {
 		filter.Published = &published
 	}
 
-	items, total, err := h.store.ListAnnouncements(r.Context(), filter)
+	items, total, err := h.store(r).ListAnnouncements(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -58,7 +58,7 @@ func (h *Handler) GetAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 		return
 	}
-	item, err := h.store.AnnouncementByID(r.Context(), id)
+	item, err := h.store(r).AnnouncementByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
@@ -80,7 +80,7 @@ func (h *Handler) CreateAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	item, err := h.store.CreateAnnouncement(r.Context(), store.AnnouncementParams{
+	item, err := h.store(r).CreateAnnouncement(r.Context(), store.AnnouncementParams{
 		Title:       strings.TrimSpace(req.Title),
 		Content:     req.Content,
 		IsPublished: req.IsPublished,
@@ -99,7 +99,7 @@ func (h *Handler) UpdateAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.AnnouncementByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).AnnouncementByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 			return
@@ -116,7 +116,7 @@ func (h *Handler) UpdateAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	item, err := h.store.UpdateAnnouncement(r.Context(), id, store.AnnouncementParams{
+	item, err := h.store(r).UpdateAnnouncement(r.Context(), id, store.AnnouncementParams{
 		Title:       strings.TrimSpace(req.Title),
 		Content:     req.Content,
 		IsPublished: req.IsPublished,
@@ -135,7 +135,7 @@ func (h *Handler) ToggleAnnouncementPublish(w http.ResponseWriter, r *http.Reque
 		httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.AnnouncementByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).AnnouncementByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 			return
@@ -143,7 +143,7 @@ func (h *Handler) ToggleAnnouncementPublish(w http.ResponseWriter, r *http.Reque
 		h.internalError(w)
 		return
 	}
-	item, err := h.store.ToggleAnnouncementPublish(r.Context(), id)
+	item, err := h.store(r).ToggleAnnouncementPublish(r.Context(), id)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -158,7 +158,7 @@ func (h *Handler) DeleteAnnouncement(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.AnnouncementByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).AnnouncementByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Pengumuman tidak ditemukan.")
 			return
@@ -166,7 +166,7 @@ func (h *Handler) DeleteAnnouncement(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.DeleteAnnouncement(r.Context(), id); err != nil {
+	if err := h.store(r).DeleteAnnouncement(r.Context(), id); err != nil {
 		h.internalError(w)
 		return
 	}

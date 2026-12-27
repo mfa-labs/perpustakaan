@@ -83,7 +83,7 @@ func (h *Handler) ListLiteraryWorks(w http.ResponseWriter, r *http.Request) {
 		filter.Approved = &approved
 	}
 
-	works, total, err := h.store.ListLiterary(r.Context(), filter)
+	works, total, err := h.store(r).ListLiterary(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -101,7 +101,7 @@ func (h *Handler) GetLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	work, err := h.store.LiteraryByID(r.Context(), id)
+	work, err := h.store(r).LiteraryByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
@@ -123,7 +123,7 @@ func (h *Handler) CreateLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	work, err := h.store.CreateLiterary(r.Context(), store.LiteraryParams{
+	work, err := h.store(r).CreateLiterary(r.Context(), store.LiteraryParams{
 		Title:       strings.TrimSpace(req.Title),
 		AuthorName:  strings.TrimSpace(req.AuthorName),
 		AuthorClass: strPtr(req.AuthorClass),
@@ -147,7 +147,7 @@ func (h *Handler) UpdateLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.LiteraryByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).LiteraryByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 			return
@@ -164,7 +164,7 @@ func (h *Handler) UpdateLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	work, err := h.store.UpdateLiterary(r.Context(), id, store.LiteraryParams{
+	work, err := h.store(r).UpdateLiterary(r.Context(), id, store.LiteraryParams{
 		Title:       strings.TrimSpace(req.Title),
 		AuthorName:  strings.TrimSpace(req.AuthorName),
 		AuthorClass: strPtr(req.AuthorClass),
@@ -188,7 +188,7 @@ func (h *Handler) DeleteLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.LiteraryByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).LiteraryByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 			return
@@ -196,7 +196,7 @@ func (h *Handler) DeleteLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.DeleteLiterary(r.Context(), id); err != nil {
+	if err := h.store(r).DeleteLiterary(r.Context(), id); err != nil {
 		h.internalError(w)
 		return
 	}
@@ -219,7 +219,7 @@ func (h *Handler) setLiteraryApproval(w http.ResponseWriter, r *http.Request, ap
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.LiteraryByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).LiteraryByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 			return
@@ -227,7 +227,7 @@ func (h *Handler) setLiteraryApproval(w http.ResponseWriter, r *http.Request, ap
 		h.internalError(w)
 		return
 	}
-	work, err := h.store.SetLiteraryApproval(r.Context(), id, approved)
+	work, err := h.store(r).SetLiteraryApproval(r.Context(), id, approved)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -242,7 +242,7 @@ func (h *Handler) FeatureLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.LiteraryByID(r.Context(), id)
+	existing, err := h.store(r).LiteraryByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Karya tidak ditemukan.")
@@ -251,7 +251,7 @@ func (h *Handler) FeatureLiteraryWork(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	work, err := h.store.SetLiteraryFeatured(r.Context(), id, !existing.IsFeatured)
+	work, err := h.store(r).SetLiteraryFeatured(r.Context(), id, !existing.IsFeatured)
 	if err != nil {
 		h.internalError(w)
 		return

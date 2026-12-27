@@ -12,7 +12,7 @@ import (
 // ListVisitLogs returns a paginated list of physical visits.
 func (h *Handler) ListVisitLogs(w http.ResponseWriter, r *http.Request) {
 	page, perPage, offset := httpx.Pagination(r, 15, 200)
-	logs, total, err := h.store.ListVisitLogs(r.Context(), store.VisitLogFilter{
+	logs, total, err := h.store(r).ListVisitLogs(r.Context(), store.VisitLogFilter{
 		Search: httpx.Query(r, "search"),
 		Limit:  perPage,
 		Offset: offset,
@@ -65,7 +65,7 @@ func (h *Handler) CheckIn(w http.ResponseWriter, r *http.Request) {
 		validator.Required("nisn", req.NISN)
 		validator.MaxLen("nisn", req.NISN, 255)
 		if req.NISN != "" {
-			user, err := h.store.UserByNISN(r.Context(), req.NISN)
+			user, err := h.store(r).UserByNISN(r.Context(), req.NISN)
 			if err != nil && !isNotFound(err) {
 				h.internalError(w)
 				return
@@ -83,7 +83,7 @@ func (h *Handler) CheckIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	visit, err := h.store.CheckIn(r.Context(), params)
+	visit, err := h.store(r).CheckIn(r.Context(), params)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -98,7 +98,7 @@ func (h *Handler) CheckOut(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Data kunjungan tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.VisitLogByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).VisitLogByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Data kunjungan tidak ditemukan.")
 			return
@@ -106,7 +106,7 @@ func (h *Handler) CheckOut(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	visit, err := h.store.CheckOut(r.Context(), id)
+	visit, err := h.store(r).CheckOut(r.Context(), id)
 	if err != nil {
 		h.internalError(w)
 		return

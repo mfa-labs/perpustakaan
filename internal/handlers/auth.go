@@ -62,9 +62,9 @@ func credentialsMismatch(w http.ResponseWriter) {
 
 func (h *Handler) userByLogin(r *http.Request, credentials string) (*models.User, error) {
 	if httpx.LooksLikeEmail(credentials) {
-		return h.store.UserByEmail(r.Context(), credentials)
+		return h.store(r).UserByEmail(r.Context(), credentials)
 	}
-	return h.store.UserByNISN(r.Context(), credentials)
+	return h.store(r).UserByNISN(r.Context(), credentials)
 }
 
 func (h *Handler) issueToken(r *http.Request, user *models.User, remember bool) (string, error) {
@@ -74,7 +74,7 @@ func (h *Handler) issueToken(r *http.Request, user *models.User, remember bool) 
 	}
 	ttl := h.cfg.TokenLifetime(remember)
 	expires := timeutil.Now().Add(ttl)
-	if err := h.store.CreateToken(r.Context(), user.ID, hash, remember, timeutil.FormatTime(expires)); err != nil {
+	if err := h.store(r).CreateToken(r.Context(), user.ID, hash, remember, timeutil.FormatTime(expires)); err != nil {
 		return "", err
 	}
 	return plain, nil
@@ -110,7 +110,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	validator.Match("password", req.Password, req.PasswordConfirmation, "password")
 
 	if req.NISN != "" {
-		exists, err := h.store.NISNExists(r.Context(), req.NISN, 0)
+		exists, err := h.store(r).NISNExists(r.Context(), req.NISN, 0)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -120,7 +120,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if req.Email != "" {
-		exists, err := h.store.EmailExists(r.Context(), req.Email, 0)
+		exists, err := h.store(r).EmailExists(r.Context(), req.Email, 0)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -139,7 +139,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	user, err := h.store.CreateUser(r.Context(), store.CreateUserParams{
+	user, err := h.store(r).CreateUser(r.Context(), store.CreateUserParams{
 		NISN:         &req.NISN,
 		Name:         req.Name,
 		Email:        req.Email,
@@ -162,7 +162,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 // Logout revokes the token used for the current request.
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	if token := auth.BearerToken(r); token != "" {
-		if err := h.store.DeleteToken(r.Context(), auth.HashToken(token)); err != nil {
+		if err := h.store(r).DeleteToken(r.Context(), auth.HashToken(token)); err != nil {
 			h.internalError(w)
 			return
 		}
@@ -219,7 +219,7 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.UpdateUserPassword(r.Context(), user.ID, hash); err != nil {
+	if err := h.store(r).UpdateUserPassword(r.Context(), user.ID, hash); err != nil {
 		h.internalError(w)
 		return
 	}

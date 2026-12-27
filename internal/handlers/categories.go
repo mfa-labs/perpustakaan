@@ -32,7 +32,7 @@ func (req *categoryRequest) validate() *httpx.Validator {
 // ListCategories returns a paginated list of categories with book counts.
 func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	page, perPage, offset := httpx.Pagination(r, 10, 500)
-	categories, total, err := h.store.ListCategories(r.Context(), httpx.Query(r, "search"), perPage, offset)
+	categories, total, err := h.store(r).ListCategories(r.Context(), httpx.Query(r, "search"), perPage, offset)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -53,7 +53,7 @@ func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	category, err := h.store.CreateCategory(r.Context(), toCategoryParams(req))
+	category, err := h.store(r).CreateCategory(r.Context(), toCategoryParams(req))
 	if err != nil {
 		h.internalError(w)
 		return
@@ -68,7 +68,7 @@ func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.CategoryByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).CategoryByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 			return
@@ -85,7 +85,7 @@ func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Validation(w, v.Errors())
 		return
 	}
-	category, err := h.store.UpdateCategory(r.Context(), id, toCategoryParams(req))
+	category, err := h.store(r).UpdateCategory(r.Context(), id, toCategoryParams(req))
 	if err != nil {
 		h.internalError(w)
 		return
@@ -100,7 +100,7 @@ func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 		return
 	}
-	if _, err := h.store.CategoryByID(r.Context(), id); err != nil {
+	if _, err := h.store(r).CategoryByID(r.Context(), id); err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Data tidak ditemukan.")
 			return
@@ -108,7 +108,7 @@ func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.DeleteCategory(r.Context(), id); err != nil {
+	if err := h.store(r).DeleteCategory(r.Context(), id); err != nil {
 		h.internalError(w)
 		return
 	}

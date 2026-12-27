@@ -41,7 +41,7 @@ func (h *Handler) ReportLoans(w http.ResponseWriter, r *http.Request) {
 		Limit:    perPage,
 		Offset:   offset,
 	}
-	loans, total, err := h.store.ListLoans(r.Context(), filter)
+	loans, total, err := h.store(r).ListLoans(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -49,7 +49,7 @@ func (h *Handler) ReportLoans(w http.ResponseWriter, r *http.Request) {
 	if loans == nil {
 		loans = []models.Loan{}
 	}
-	stats, err := h.store.LoanReportStats(r.Context(), from, to)
+	stats, err := h.store(r).LoanReportStats(r.Context(), from, to)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -74,7 +74,7 @@ func (h *Handler) ReportReturns(w http.ResponseWriter, r *http.Request) {
 		Limit:      perPage,
 		Offset:     offset,
 	}
-	loans, total, err := h.store.ListLoans(r.Context(), filter)
+	loans, total, err := h.store(r).ListLoans(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -82,7 +82,7 @@ func (h *Handler) ReportReturns(w http.ResponseWriter, r *http.Request) {
 	if loans == nil {
 		loans = []models.Loan{}
 	}
-	stats, err := h.store.ReturnReportStats(r.Context(), from, to)
+	stats, err := h.store(r).ReturnReportStats(r.Context(), from, to)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -107,7 +107,7 @@ func (h *Handler) ReportFines(w http.ResponseWriter, r *http.Request) {
 		filter.Paid = &paid
 	}
 
-	fines, total, err := h.store.ListFines(r.Context(), filter)
+	fines, total, err := h.store(r).ListFines(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -115,7 +115,7 @@ func (h *Handler) ReportFines(w http.ResponseWriter, r *http.Request) {
 	if fines == nil {
 		fines = []models.Fine{}
 	}
-	stats, err := h.store.FineReportStats(r.Context())
+	stats, err := h.store(r).FineReportStats(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return
@@ -142,7 +142,7 @@ func (h *Handler) ReportInventory(w http.ResponseWriter, r *http.Request) {
 		filter.EmptyStock = true
 	}
 
-	books, total, err := h.store.ListBooks(r.Context(), filter)
+	books, total, err := h.store(r).ListBooks(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -150,7 +150,7 @@ func (h *Handler) ReportInventory(w http.ResponseWriter, r *http.Request) {
 	if books == nil {
 		books = []models.Book{}
 	}
-	stats, err := h.store.InventoryReportStats(r.Context())
+	stats, err := h.store(r).InventoryReportStats(r.Context())
 	if err != nil {
 		h.internalError(w)
 		return
@@ -165,12 +165,12 @@ func (h *Handler) ReportInventory(w http.ResponseWriter, r *http.Request) {
 // ReportVisit returns the daily visit report.
 func (h *Handler) ReportVisit(w http.ResponseWriter, r *http.Request) {
 	from, to := lastWeekRange(r)
-	daily, err := h.store.DailyVisitStats(r.Context(), from, to)
+	daily, err := h.store(r).DailyVisitStats(r.Context(), from, to)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
-	totals, err := h.store.VisitStats(r.Context(), from, to)
+	totals, err := h.store(r).VisitStats(r.Context(), from, to)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -186,7 +186,7 @@ func (h *Handler) ReportVisit(w http.ResponseWriter, r *http.Request) {
 // ExportVisit streams the daily visit report as CSV.
 func (h *Handler) ExportVisit(w http.ResponseWriter, r *http.Request) {
 	from, to := lastWeekRange(r)
-	daily, err := h.store.DailyVisitStats(r.Context(), from, to)
+	daily, err := h.store(r).DailyVisitStats(r.Context(), from, to)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -215,7 +215,7 @@ func (h *Handler) ReportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		DateTo:   to,
 	}
 
-	stats, err := h.store.LoanHistorySummary(r.Context(), filter)
+	stats, err := h.store(r).LoanHistorySummary(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -230,7 +230,7 @@ func (h *Handler) ReportLoanHistory(w http.ResponseWriter, r *http.Request) {
 
 	switch view {
 	case "per-buku":
-		groups, err := h.store.GroupLoansByBook(r.Context(), filter)
+		groups, err := h.store(r).GroupLoansByBook(r.Context(), filter)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -240,7 +240,7 @@ func (h *Handler) ReportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		}
 		payload["data"] = groups
 	case "per-hari":
-		groups, err := h.store.GroupLoansByDay(r.Context(), filter)
+		groups, err := h.store(r).GroupLoansByDay(r.Context(), filter)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -250,7 +250,7 @@ func (h *Handler) ReportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		}
 		payload["data"] = groups
 	case "per-siswa":
-		groups, err := h.store.GroupLoansByUser(r.Context(), filter)
+		groups, err := h.store(r).GroupLoansByUser(r.Context(), filter)
 		if err != nil {
 			h.internalError(w)
 			return
@@ -261,7 +261,7 @@ func (h *Handler) ReportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		payload["data"] = groups
 	default:
 		page, perPage, offset := httpx.Pagination(r, 20, 500)
-		loans, total, err := h.store.ListLoans(r.Context(), store.LoanFilter{
+		loans, total, err := h.store(r).ListLoans(r.Context(), store.LoanFilter{
 			Search:   filter.Search,
 			DateFrom: from,
 			DateTo:   to,
@@ -298,7 +298,7 @@ func (h *Handler) ExportLoanHistory(w http.ResponseWriter, r *http.Request) {
 	switch view {
 	case "per-buku":
 		_ = writer.Write([]string{"Buku", "Kategori", "Total Dipinjam", "Masih Aktif", "Dikembalikan", "Terlambat"})
-		groups, err := h.store.GroupLoansByBook(ctx, filter)
+		groups, err := h.store(r).GroupLoansByBook(ctx, filter)
 		if err != nil {
 			return
 		}
@@ -307,7 +307,7 @@ func (h *Handler) ExportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		}
 	case "per-hari":
 		_ = writer.Write([]string{"Tanggal", "Jumlah Pinjam", "Dikembalikan", "Terlambat"})
-		groups, err := h.store.GroupLoansByDay(ctx, filter)
+		groups, err := h.store(r).GroupLoansByDay(ctx, filter)
 		if err != nil {
 			return
 		}
@@ -316,7 +316,7 @@ func (h *Handler) ExportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		}
 	case "per-siswa":
 		_ = writer.Write([]string{"Siswa", "NISN", "Total Pinjam", "Masih Aktif", "Dikembalikan", "Terlambat"})
-		groups, err := h.store.GroupLoansByUser(ctx, filter)
+		groups, err := h.store(r).GroupLoansByUser(ctx, filter)
 		if err != nil {
 			return
 		}
@@ -329,7 +329,7 @@ func (h *Handler) ExportLoanHistory(w http.ResponseWriter, r *http.Request) {
 		}
 	default:
 		_ = writer.Write([]string{"ID", "Siswa", "NISN", "Buku", "Kategori", "Tgl Pinjam", "Jatuh Tempo", "Tgl Kembali", "Status", "Denda"})
-		loans, _, err := h.store.ListLoans(ctx, store.LoanFilter{
+		loans, _, err := h.store(r).ListLoans(ctx, store.LoanFilter{
 			Search:   filter.Search,
 			DateFrom: from,
 			DateTo:   to,

@@ -41,3 +41,20 @@ func Open(path string) (*sql.DB, error) {
 	}
 	return db, nil
 }
+
+// OpenReadOnly opens an existing SQLite database without write access. It is
+// used to take consistent snapshots of the legacy database and the frozen seed
+// template without mutating them.
+func OpenReadOnly(path string) (*sql.DB, error) {
+	dsn := fmt.Sprintf("file:%s?mode=ro&_busy_timeout=5000&_foreign_keys=on", path)
+	db, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open sqlite read-only: %w", err)
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("ping sqlite read-only: %w", err)
+	}
+	return db, nil
+}

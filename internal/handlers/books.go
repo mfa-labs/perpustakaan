@@ -21,7 +21,7 @@ func (h *Handler) ListBooks(w http.ResponseWriter, r *http.Request) {
 		Limit:         perPage,
 		Offset:        offset,
 	}
-	books, total, err := h.store.ListBooks(r.Context(), filter)
+	books, total, err := h.store(r).ListBooks(r.Context(), filter)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -39,7 +39,7 @@ func (h *Handler) GetBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
 		return
 	}
-	book, err := h.store.BookByID(r.Context(), id)
+	book, err := h.store(r).BookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
@@ -65,7 +65,7 @@ func (h *Handler) CreateBook(w http.ResponseWriter, r *http.Request) {
 		params.CoverImage = &cover.Path
 	}
 
-	book, err := h.store.CreateBook(r.Context(), params)
+	book, err := h.store(r).CreateBook(r.Context(), params)
 	if err != nil {
 		h.internalError(w)
 		return
@@ -80,7 +80,7 @@ func (h *Handler) UpdateBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.BookByID(r.Context(), id)
+	existing, err := h.store(r).BookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
@@ -102,13 +102,13 @@ func (h *Handler) UpdateBook(w http.ResponseWriter, r *http.Request) {
 		params.CoverImage = &cover.Path
 	}
 
-	book, err := h.store.UpdateBook(r.Context(), id, params)
+	book, err := h.store(r).UpdateBook(r.Context(), id, params)
 	if err != nil {
 		h.internalError(w)
 		return
 	}
 	if params.CoverImage != nil && existing.CoverImage != nil {
-		h.removeCover(*existing.CoverImage)
+		h.removeCover(r, *existing.CoverImage)
 	}
 	httpx.JSON(w, http.StatusOK, book)
 }
@@ -120,7 +120,7 @@ func (h *Handler) DeleteBook(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
 		return
 	}
-	existing, err := h.store.BookByID(r.Context(), id)
+	existing, err := h.store(r).BookByID(r.Context(), id)
 	if err != nil {
 		if isNotFound(err) {
 			httpx.Error(w, http.StatusNotFound, "Buku tidak ditemukan.")
@@ -129,12 +129,12 @@ func (h *Handler) DeleteBook(w http.ResponseWriter, r *http.Request) {
 		h.internalError(w)
 		return
 	}
-	if err := h.store.DeleteBook(r.Context(), id); err != nil {
+	if err := h.store(r).DeleteBook(r.Context(), id); err != nil {
 		h.internalError(w)
 		return
 	}
 	if existing.CoverImage != nil {
-		h.removeCover(*existing.CoverImage)
+		h.removeCover(r, *existing.CoverImage)
 	}
 	httpx.JSON(w, http.StatusOK, httpx.Message{Message: "Buku berhasil dihapus."})
 }
@@ -177,7 +177,7 @@ func (h *Handler) bookParams(w http.ResponseWriter, r *http.Request, excludeID i
 	catValue, okCat := parseCategoryID(categoryID, v)
 
 	if isbn != "" {
-		if exists, err := h.store.ISBNExists(r.Context(), isbn, excludeID); err != nil {
+		if exists, err := h.store(r).ISBNExists(r.Context(), isbn, excludeID); err != nil {
 			h.internalError(w)
 			return store.BookParams{}, coverUpload{}, nil, false
 		} else if exists {
@@ -185,7 +185,7 @@ func (h *Handler) bookParams(w http.ResponseWriter, r *http.Request, excludeID i
 		}
 	}
 	if okCat {
-		if exists, err := h.store.CategoryExists(r.Context(), catValue); err != nil {
+		if exists, err := h.store(r).CategoryExists(r.Context(), catValue); err != nil {
 			h.internalError(w)
 			return store.BookParams{}, coverUpload{}, nil, false
 		} else if !exists {
