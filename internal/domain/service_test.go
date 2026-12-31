@@ -522,6 +522,12 @@ func TestServiceSetupBaseDomain(t *testing.T) {
 	svc := domain.New(cfg, nil)
 	ctx := context.Background()
 
+	// A legacy apex A record conflicts with the CNAME Fly wants for the apex.
+	cfState.records["zone-base"] = []domain.CFRecord{
+		{ID: "legacy-apex", Type: "A", Name: "gradiva.biz.id", Content: "103.15.226.115", Proxied: true},
+	}
+	cfState.nextID = 100
+
 	before, err := svc.BaseDomainStatus(ctx)
 	if err != nil {
 		t.Fatalf("status: %v", err)
@@ -553,6 +559,11 @@ func TestServiceSetupBaseDomain(t *testing.T) {
 	}
 	if !hasRecord(records, "CNAME", "gradiva.biz.id", "perpus.fly.dev", false) {
 		t.Errorf("missing apex CNAME: %+v", records)
+	}
+	for _, rec := range records {
+		if rec.Name == "gradiva.biz.id" && rec.Type == "A" {
+			t.Errorf("legacy apex A record was not removed: %+v", rec)
+		}
 	}
 	if !hasRecord(records, "CNAME", "_acme-challenge.gradiva.biz.id", "challenge.flydns.net", false) {
 		t.Errorf("missing acme challenge record: %+v", records)

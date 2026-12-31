@@ -168,7 +168,47 @@ func dnsStatusFromInfo(info *CertInfo) string {
 	return "pending"
 }
 
+func isAddressRecordType(recordType string) bool {
+	switch strings.ToUpper(recordType) {
+	case "A", "AAAA", "CNAME":
+		return true
+	default:
+		return false
+	}
+}
+
+// pruneAddressRecords removes address records for host that are not part of
+// the desired instructions. Changing a host between A/AAAA and CNAME requires
+// deleting the old record first, otherwise Cloudflare rejects the new one.
+func (s *Service) pruneAddressRecords(ctx context.Context, zoneID, host string, instructions []tenant.DNSInstruction) error {
+	desired := map[string]bool{}
+	for _, inst := range instructions {
+		if inst.Name == host && isAddressRecordType(inst.Type) {
+			desired[strings.ToUpper(inst.Type)+"|"+inst.Value] = true
+		}
+	}
+	records, err := s.cf.ListRecords(ctx, zoneID, "", host)
+	if err != nil {
+		return err
+	}
+	for _, rec := range records {
+		if !strings.EqualFold(rec.Name, host) || !isAddressRecordType(rec.Type) {
+			continue
+		}
+		if desired[strings.ToUpper(rec.Type)+"|"+rec.Content] {
+			continue
+		}
+		if err := s.cf.DeleteRecord(ctx, zoneID, rec.ID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) ensureCloudflareRecords(ctx context.Context, zoneID, host string, instructions []tenant.DNSInstruction, proxied bool) ([]string, error) {
+	if err := s.pruneAddressRecords(ctx, zoneID, host, instructions); err != nil {
+		return nil, err
+	}
 	ids := make([]string, 0, len(instructions))
 	for _, inst := range instructions {
 		rec := CFRecord{
