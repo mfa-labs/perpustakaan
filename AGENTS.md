@@ -113,6 +113,9 @@ HTML pages are separate static files served by `pageRoutes`.
 
 All tenant endpoints resolve the tenant from the `Host` header; unknown hosts
 return 404. `/api/health` and `/assets/` are served without tenant resolution.
+Dispatch order: platform hosts → apex of `TENANT_BASE_DOMAIN` (serves
+`web/static/agency.html`, the agency landing page) → tenant resolution. The apex
+is reserved and cannot be added to a tenant.
 
 ### Pages
 - Public: `/`, `/katalog`, `/katalog/{id}`, `/buku-digital`, `/statistik`, `/pojok-literasi`,
@@ -208,7 +211,9 @@ return 404. `/api/health` and `/assets/` are served without tenant resolution.
   API. Internal subdomains (`*.<TENANT_BASE_DOMAIN>`) rely on the shared wildcard
   cert; custom domains get their own Cloudflare records + Fly cert when the zone
   is accessible, otherwise DNS instructions are stored for manual setup. Never
-  add a tenant domain equal to a `PLATFORM_DOMAINS` host (`ErrReservedDomain`).
+  add a tenant domain equal to a `PLATFORM_DOMAINS` host or the base-domain apex
+  (`ErrReservedDomain`). `setup-domain` / `/api/platform/domains/setup` provisions
+  both the apex and wildcard DNS records and certificates.
 - Public endpoints live under `/api/public/*` and must not leak unpublished
   content (drafts, unapproved literary works, out-of-stock books in the catalogue).
 - Page views are recorded by a frontend beacon (`POST /api/page-visits`), not by

@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -132,6 +133,50 @@ func TestTenantIsolationByHost(t *testing.T) {
 	normalized := doGetHost(t, srv, "EXAMPLE.COM:8080", "/api/public/katalog", nil, "")
 	if normalized.Code != http.StatusOK {
 		t.Errorf("normalized host: %d, want 200", normalized.Code)
+	}
+}
+
+func TestApexDomainServesAgencyLanding(t *testing.T) {
+	cfg := newTestConfig(t)
+	cfg.TenantBaseDomain = "gradiva.test"
+	mgr, err := tenant.NewManager(cfg)
+	if err != nil {
+		t.Fatalf("tenant manager: %v", err)
+	}
+	t.Cleanup(func() { _ = mgr.Close() })
+	srv := router.New(cfg, mgr)
+	if _, err := mgr.CreateTenant(context.Background(), tenant.CreateTenantParams{
+		Slug: "demo", Name: "Demo", Domains: []string{"demo.gradiva.test"},
+	}); err != nil {
+		t.Fatalf("create demo: %v", err)
+	}
+
+	landing := doGetHost(t, srv, "gradiva.test", "/", nil, "")
+	if landing.Code != http.StatusOK || !strings.HasPrefix(landing.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("apex landing: %d %q", landing.Code, landing.Header().Get("Content-Type"))
+	}
+	if body := landing.Body.String(); !strings.Contains(body, "Gradiva") || !strings.Contains(body, "Digital Agency") {
+		t.Errorf("landing page body missing agency copy")
+	}
+
+	// Tenant subdomains and platform hosts keep their own routing.
+	if rec := doGetHost(t, srv, "demo.gradiva.test", "/api/public/katalog", nil, ""); rec.Code != http.StatusOK {
+		t.Errorf("tenant subdomain on apex base: %d", rec.Code)
+	}
+	if rec := doJSONHost(t, srv, http.MethodGet, "gradiva.test", "/api/public/katalog", nil, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("tenant API on apex: %d, want 404", rec.Code)
+	}
+	if rec := doGetHost(t, srv, "gradiva.test", "/katalog", nil, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown page on apex: %d, want 404", rec.Code)
+	}
+
+	// The apex cannot be claimed by a tenant.
+	existing, err := mgr.Resolve(context.Background(), "example.com")
+	if err != nil {
+		t.Fatalf("resolve default tenant: %v", err)
+	}
+	if _, err := mgr.AddDomain(context.Background(), existing.ID, "gradiva.test"); !errors.Is(err, tenant.ErrReservedDomain) {
+		t.Errorf("claim apex err = %v, want ErrReservedDomain", err)
 	}
 }
 

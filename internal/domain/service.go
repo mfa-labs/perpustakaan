@@ -440,7 +440,8 @@ type BaseDNSRecord struct {
 	Proxied bool   `json:"proxied"`
 }
 
-// BaseDomainStatus reports the readiness of the platform wildcard domain.
+// BaseDomainStatus reports the readiness of the platform wildcard domain and
+// its apex (landing page) hostname.
 type BaseDomainStatus struct {
 	BaseDomain           string                  `json:"base_domain"`
 	PlatformHosts        []string                `json:"platform_hosts"`
@@ -453,11 +454,48 @@ type BaseDomainStatus struct {
 	CertStatus           string                  `json:"cert_status,omitempty"`
 	ValidationErrors     []string                `json:"validation_errors,omitempty"`
 	DNSInstructions      []tenant.DNSInstruction `json:"dns_instructions,omitempty"`
+	ApexDomain           string                  `json:"apex_domain,omitempty"`
+	ApexDNSRecord        *BaseDNSRecord          `json:"apex_dns_record,omitempty"`
+	ApexCertStatus       string                  `json:"apex_cert_status,omitempty"`
+	ApexValidationErrors []string                `json:"apex_validation_errors,omitempty"`
+	ApexDNSInstructions  []tenant.DNSInstruction `json:"apex_dns_instructions,omitempty"`
+	ApexReady            bool                    `json:"apex_ready"`
 	Ready                bool                    `json:"ready"`
 	Error                string                  `json:"error,omitempty"`
 }
 
-// BaseDomainStatus returns the current wildcard DNS and certificate status.
+func (s *Service) mainRecord(ctx context.Context, zoneID, host string) (*BaseDNSRecord, error) {
+	records, err := s.cf.ListRecords(ctx, zoneID, "", host)
+	if err != nil {
+		return nil, err
+	}
+	for _, rec := range records {
+		if !strings.EqualFold(rec.Name, host) || strings.EqualFold(rec.Type, "TXT") {
+			continue
+		}
+		return &BaseDNSRecord{
+			ID:      rec.ID,
+			Type:    rec.Type,
+			Name:    rec.Name,
+			Content: rec.Content,
+			Proxied: rec.Proxied,
+		}, nil
+	}
+	return nil, nil
+}
+
+func (s *Service) certStatus(ctx context.Context, host string) (string, []string, []tenant.DNSInstruction, error) {
+	info, err := s.fly.GetCertificate(ctx, host)
+	if errors.Is(err, ErrCertNotFound) {
+		return "not_created", nil, nil, nil
+	}
+	if err != nil {
+		return "", nil, nil, err
+	}
+	return certStatusFromInfo(info), info.ValidationErrors, buildInstructions(host, info), nil
+}
+
+// BaseDomainStatus returns the current wildcard and apex DNS/certificate status.
 func (s *Service) BaseDomainStatus(ctx context.Context) (*BaseDomainStatus, error) {
 	status := &BaseDomainStatus{
 		BaseDomain:           s.BaseDomain(),
@@ -475,7 +513,9 @@ func (s *Service) BaseDomainStatus(ctx context.Context) (*BaseDomainStatus, erro
 		return status, nil
 	}
 
-	wildcard := "*." + status.BaseDomain
+	base := status.BaseDomain
+	wildcard := "*." + base
+	status.ApexDomain = base
 	status.WildcardDomain = wildcard
 
 	zone, err := s.findZone(ctx, wildcard)
@@ -489,38 +529,48 @@ func (s *Service) BaseDomainStatus(ctx context.Context) (*BaseDomainStatus, erro
 	}
 	status.ZoneID = zone.ID
 
-	if records, err := s.cf.ListRecords(ctx, zone.ID, "", wildcard); err != nil {
-		if status.Error == "" {
-			status.Error = "Cloudflare: " + err.Error()
-		}
-	} else if len(records) > 0 {
-		status.DNSRecord = &BaseDNSRecord{
-			ID:      records[0].ID,
-			Type:    records[0].Type,
-			Name:    records[0].Name,
-			Content: records[0].Content,
-			Proxied: records[0].Proxied,
-		}
+	if rec, err := s.mainRecord(ctx, zone.ID, wildcard); err != nil {
+		status.Error = "Cloudflare: " + err.Error()
+	} else {
+		status.DNSRecord = rec
 	}
 
-	info, err := s.fly.GetCertificate(ctx, wildcard)
-	if errors.Is(err, ErrCertNotFound) {
-		status.CertStatus = "not_created"
-	} else if err != nil {
+	if cert, errors_, instructions, err := s.certStatus(ctx, wildcard); err != nil {
 		if status.Error == "" {
 			status.Error = "Fly: " + err.Error()
 		}
 	} else {
-		status.CertStatus = certStatusFromInfo(info)
-		status.ValidationErrors = info.ValidationErrors
-		status.DNSInstructions = buildInstructions(wildcard, info)
+		status.CertStatus = cert
+		status.ValidationErrors = errors_
+		status.DNSInstructions = instructions
 	}
-	status.Ready = status.DNSRecord != nil && status.CertStatus == tenant.CertActive
+
+	if rec, err := s.mainRecord(ctx, zone.ID, base); err != nil {
+		if status.Error == "" {
+			status.Error = "Cloudflare: " + err.Error()
+		}
+	} else {
+		status.ApexDNSRecord = rec
+	}
+
+	if cert, errors_, instructions, err := s.certStatus(ctx, base); err != nil {
+		if status.Error == "" {
+			status.Error = "Fly: " + err.Error()
+		}
+	} else {
+		status.ApexCertStatus = cert
+		status.ApexValidationErrors = errors_
+		status.ApexDNSInstructions = instructions
+	}
+
+	wildcardReady := status.DNSRecord != nil && status.CertStatus == tenant.CertActive
+	status.ApexReady = status.ApexDNSRecord != nil && status.ApexCertStatus == tenant.CertActive
+	status.Ready = wildcardReady && status.ApexReady
 	return status, nil
 }
 
-// SetupBaseDomain ensures the wildcard DNS record and Fly certificate for the
-// base domain exist, then returns the refreshed status.
+// SetupBaseDomain ensures the apex and wildcard DNS records and Fly
+// certificates for the base domain exist, then returns the refreshed status.
 func (s *Service) SetupBaseDomain(ctx context.Context) (*BaseDomainStatus, error) {
 	base := s.BaseDomain()
 	if base == "" {
@@ -529,25 +579,25 @@ func (s *Service) SetupBaseDomain(ctx context.Context) (*BaseDomainStatus, error
 	if !s.Configured() {
 		return nil, ErrNotConfigured
 	}
-	wildcard := "*." + base
 
-	zone, err := s.findZone(ctx, wildcard)
-	if err != nil {
-		return nil, &UpstreamError{Provider: "Cloudflare", Err: err}
-	}
-	info, err := s.fly.EnsureCertificate(ctx, wildcard)
-	if err != nil {
-		return nil, &UpstreamError{Provider: "Fly", Err: err}
-	}
-	instructions := buildInstructions(wildcard, info)
-	if _, err := s.ensureCloudflareRecords(ctx, zone.ID, wildcard, instructions, s.cfg.CloudflareProxied); err != nil {
-		return nil, &UpstreamError{Provider: "Cloudflare", Err: err}
-	}
-	if checked, err := s.fly.CheckCertificate(ctx, wildcard); err == nil {
-		info = checked
-		instructions = buildInstructions(wildcard, info)
-		if _, err := s.ensureCloudflareRecords(ctx, zone.ID, wildcard, instructions, s.cfg.CloudflareProxied); err != nil {
+	for _, host := range []string{base, "*." + base} {
+		zone, err := s.findZone(ctx, host)
+		if err != nil {
 			return nil, &UpstreamError{Provider: "Cloudflare", Err: err}
+		}
+		info, err := s.fly.EnsureCertificate(ctx, host)
+		if err != nil {
+			return nil, &UpstreamError{Provider: "Fly", Err: err}
+		}
+		instructions := buildInstructions(host, info)
+		if _, err := s.ensureCloudflareRecords(ctx, zone.ID, host, instructions, s.cfg.CloudflareProxied); err != nil {
+			return nil, &UpstreamError{Provider: "Cloudflare", Err: err}
+		}
+		if checked, err := s.fly.CheckCertificate(ctx, host); err == nil {
+			instructions = buildInstructions(host, checked)
+			if _, err := s.ensureCloudflareRecords(ctx, zone.ID, host, instructions, s.cfg.CloudflareProxied); err != nil {
+				return nil, &UpstreamError{Provider: "Cloudflare", Err: err}
+			}
 		}
 	}
 	return s.BaseDomainStatus(ctx)

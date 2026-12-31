@@ -499,6 +499,9 @@ func TestServiceInternalSubdomainAndReservedPlatformHost(t *testing.T) {
 	if _, err := svc.AddDomain(ctx, tnt.ID, "su.gradiva.biz.id", nil); !errors.Is(err, tenant.ErrReservedDomain) {
 		t.Errorf("reserved platform host err = %v, want ErrReservedDomain", err)
 	}
+	if _, err := svc.AddDomain(ctx, tnt.ID, "gradiva.biz.id", nil); !errors.Is(err, tenant.ErrReservedDomain) {
+		t.Errorf("reserved apex host err = %v, want ErrReservedDomain", err)
+	}
 	if cfState.requestCount() != 0 || flyState.requestCount() != 0 {
 		t.Errorf("internal subdomains must not call Cloudflare/Fly: cf=%d fly=%d",
 			cfState.requestCount(), flyState.requestCount())
@@ -537,13 +540,19 @@ func TestServiceSetupBaseDomain(t *testing.T) {
 	if status.WildcardDomain != "*.gradiva.biz.id" || status.DNSRecord == nil {
 		t.Errorf("wildcard status = %+v", status)
 	}
+	if status.ApexDomain != "gradiva.biz.id" || status.ApexDNSRecord == nil || !status.ApexReady {
+		t.Errorf("apex status = %+v", status)
+	}
 
 	records := cfState.recordsFor("zone-base")
-	if len(records) != 3 {
-		t.Errorf("records = %d (%+v), want 3", len(records), records)
+	if len(records) != 4 {
+		t.Errorf("records = %d (%+v), want 4", len(records), records)
 	}
 	if !hasRecord(records, "CNAME", "*.gradiva.biz.id", "perpus.fly.dev", false) {
 		t.Errorf("missing wildcard CNAME: %+v", records)
+	}
+	if !hasRecord(records, "CNAME", "gradiva.biz.id", "perpus.fly.dev", false) {
+		t.Errorf("missing apex CNAME: %+v", records)
 	}
 	if !hasRecord(records, "CNAME", "_acme-challenge.gradiva.biz.id", "challenge.flydns.net", false) {
 		t.Errorf("missing acme challenge record: %+v", records)

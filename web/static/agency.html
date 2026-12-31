@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gradiva — Digital Agency | Website, Aplikasi &amp; Produk Digital</title>
+    <meta name="description" content="Gradiva adalah digital agency yang merancang dan membangun website, aplikasi web, aplikasi mobile, serta sistem digital yang cepat, rapi, dan siap berkembang.">
+    <meta name="theme-color" content="#020617">
+    <meta property="og:title" content="Gradiva — Digital Agency">
+    <meta property="og:description" content="Kami merancang dan membangun produk digital yang tumbuh bersama bisnis Anda.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://gradiva.biz.id/">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M42 24a15 15 0 1 0 2 16v-8h-9' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+                    animation: {
+                        'float-slow': 'float 7s ease-in-out infinite',
+                        'float-slower': 'float 9s ease-in-out infinite',
+                        'pulse-soft': 'pulseSoft 5s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-14px)' } },
+                        pulseSoft: { '0%, 100%': { opacity: '.35' }, '50%': { opacity: '.65' } }
+                    }
+                }
+            }
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        html { scroll-padding-top: 5rem; }
+        body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+        .hero-grid {
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black, transparent 75%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black, transparent 75%);
+        }
+        .text-gradient {
+            background: linear-gradient(100deg, #6ee7b7 0%, #5eead4 45%, #7dd3fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .card-glow { box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -20px rgba(16,185,129,.35); }
+        .noise { background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 22px 22px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
+
+    <!-- NAVBAR -->
+    <header class="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-slate-950/80 backdrop-blur-xl" x-data="{ open: false }">
+        <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Navigasi utama">
+            <a href="/" class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-500/20">
+                    <svg class="h-5 w-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 8.5A6.5 6.5 0 1 0 17 16v-3.5h-4"/>
+                    </svg>
+                </span>
+                <span class="text-lg font-extrabold tracking-tight text-white">Gradiva</span>
+            </a>
+
+            <div class="hidden items-center gap-7 md:flex">
+                <a href="#layanan" class="text-sm font-medium text-slate-300 transition hover:text-white">Layanan</a>
+                <a href="#proses" class="text-sm font-medium text-slate-300 transition hover:text-white">Proses</a>
+                <a href="#karya" class="text-sm font-medium text-slate-300 transition hover:text-white">Karya</a>
+                <a href="#faq" class="text-sm font-medium text-slate-300 transition hover:text-white">FAQ</a>
+                <a href="#kontak" class="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300">Mulai Proyek</a>
+            </div>
+
+            <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-slate-200 md:hidden" @click="open = !open" :aria-expanded="open.toString()" aria-label="Buka menu">
+                <svg x-show="!open" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <svg x-show="open" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </nav>
+
+        <div x-show="open" x-cloak x-transition.opacity class="border-t border-white/5 bg-slate-950/95 px-5 py-4 md:hidden" @click="open = false">
+            <div class="flex flex-col gap-1">
+                <a href="#layanan" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white">Layanan</a>
+                <a href="#proses" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white">Proses</a>
+                <a href="#karya" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white">Karya</a>
+                <a href="#faq" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white">FAQ</a>
+                <a href="#kontak" class="mt-2 rounded-lg bg-emerald-400 px-3 py-2.5 text-center text-sm font-bold text-slate-950">Mulai Proyek</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- HERO -->
+        <section class="relative isolate overflow-hidden pt-32 pb-20 sm:pt-40 sm:pb-28">
+            <div class="hero-grid absolute inset-0 -z-10" aria-hidden="true"></div>
+            <div class="absolute -top-32 left-1/2 -z-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl animate-pulse-soft" aria-hidden="true"></div>
+            <div class="absolute top-24 -right-24 -z-10 h-80 w-80 rounded-full bg-cyan-500/15 blur-3xl" aria-hidden="true"></div>
+            <div class="absolute bottom-0 -left-24 -z-10 h-80 w-80 rounded-full bg-teal-400/10 blur-3xl" aria-hidden="true"></div>
+
+            <div class="mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2">
+                <div class="max-w-xl">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-300">
+                        <span class="relative flex h-2 w-2">
+                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                        </span>
+                        Gradiva · Digital Agency
+                    </span>
+
+                    <h1 class="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
+                        Produk digital yang <span class="text-gradient">tumbuh bersama</span> bisnis Anda.
+                    </h1>
+
+                    <p class="mt-6 text-base leading-relaxed text-slate-300 sm:text-lg">
+                        Kami merancang dan membangun website, aplikasi, serta sistem digital yang cepat, rapi, dan siap berkembang — dari ide awal sampai peluncuran.
+                    </p>
+
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        <a href="#kontak" class="group inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-xl shadow-emerald-500/20 transition hover:bg-emerald-300">
+                            Mulai Proyek
+                            <svg class="h-4 w-4 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                        </a>
+                        <a href="#layanan" class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:border-white/25 hover:bg-white/10">
+                            Lihat Layanan
+                        </a>
+                    </div>
+
+                    <div class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-400">
+                        <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>Website &amp; Landing Page</span>
+                        <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>Aplikasi Web &amp; Mobile</span>
+                        <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>UI/UX &amp; Branding</span>
+                    </div>
+                </div>
+
+                <!-- Hero visual: browser mockup -->
+                <div class="relative mx-auto w-full max-w-lg">
+                    <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-tr from-emerald-500/20 via-teal-500/10 to-cyan-500/20 blur-2xl" aria-hidden="true"></div>
+
+                    <div class="card-glow overflow-hidden rounded-2xl border border-white/10 bg-slate-900/80 backdrop-blur">
+                        <div class="flex items-center gap-1.5 border-b border-white/10 bg-slate-900 px-4 py-3">
+                            <span class="h-2.5 w-2.5 rounded-full bg-rose-400/80"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-amber-300/80"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+                            <span class="ml-3 rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-400">gradiva.biz.id</span>
+                        </div>
+                        <div class="space-y-5 p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-400">Ringkasan proyek</p>
+                                    <p class="mt-1 text-lg font-bold text-white">Peluncuran Q4</p>
+                                </div>
+                                <span class="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">Siap rilis</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                                    <p class="text-[11px] text-slate-400">Performa</p>
+                                    <p class="mt-1 text-xl font-extrabold text-white">98</p>
+                                </div>
+                                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                                    <p class="text-[11px] text-slate-400">Halaman</p>
+                                    <p class="mt-1 text-xl font-extrabold text-white">12</p>
+                                </div>
+                                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                                    <p class="text-[11px] text-slate-400">Uptime</p>
+                                    <p class="mt-1 text-xl font-extrabold text-white">99%</p>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-white/10 bg-slate-950/60 p-4 font-mono text-[11px] leading-relaxed">
+                                <p class="text-slate-500">// rencana rilis</p>
+                                <p><span class="text-cyan-300">const</span> <span class="text-emerald-300">gradiva</span> = {</p>
+                                <p class="pl-4"><span class="text-slate-300">design</span>: <span class="text-amber-200">'rapi'</span>,</p>
+                                <p class="pl-4"><span class="text-slate-400">build</span>: <span class="text-amber-200">'cepat'</span>,</p>
+                                <p class="pl-4"><span class="text-slate-400">launch</span>: <span class="text-emerald-300">true</span></p>
+                                <p>};</p>
+                            </div>
+
+                            <div class="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                                </span>
+                                <div>
+                                    <p class="text-xs font-semibold text-white">Dari ide ke peluncuran</p>
+                                    <p class="text-[11px] text-slate-400">Satu tim, alur kerja yang transparan.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="absolute -left-4 -top-8 hidden animate-float-slow rounded-xl border border-white/10 bg-slate-900/90 px-4 py-2.5 shadow-2xl backdrop-blur sm:block">
+                        <p class="text-[11px] text-slate-400">Status</p>
+                        <p class="text-sm font-bold text-emerald-300">Deploy berhasil ✓</p>
+                    </div>
+                    <div class="absolute -bottom-8 -right-4 hidden animate-float-slower rounded-xl border border-white/10 bg-slate-900/90 px-4 py-2.5 shadow-2xl backdrop-blur sm:block">
+                        <p class="text-[11px] text-slate-400">Responsif</p>
+                        <p class="text-sm font-bold text-white">Semua perangkat</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VALUE STRIP -->
+        <section class="border-y border-white/5 bg-white/[0.02]">
+            <div class="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+                <div class="flex gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-white">End-to-end</p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-400">Strategi, desain, pengembangan, sampai peluncuran.</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-white">Teknologi modern</p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-400">Stack yang andal, mudah dirawat, dan siap berskala.</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5M3 17l9 5 9-5"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-white">Proses terukur</p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-400">Iterasi jelas dengan progress yang bisa dipantau.</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-white">Fokus &amp; aman</p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-400">Performa, keamanan, dan kualitas kode jadi prioritas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAYANAN -->
+        <section id="layanan" class="bg-white py-20 text-slate-900 sm:py-28">
+            <div class="mx-auto max-w-6xl px-5 sm:px-8">
+                <div class="max-w-2xl">
+                    <span class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-600">Layanan</span>
+                    <h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Satu partner untuk seluruh kebutuhan digital Anda.</h2>
+                    <p class="mt-4 text-base leading-relaxed text-slate-600">Dari kehadiran online sampai sistem internal, kami membantu menyusun solusi yang tepat — bukan sekadar kumpulan halaman.</p>
+                </div>
+
+                <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h5"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">Website &amp; Landing Page</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Halaman profil, landing page kampanye, dan company profile yang cepat, responsif, serta siap SEO.</p>
+                    </article>
+
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">Aplikasi Web &amp; SaaS</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Dashboard, portal, dan aplikasi multi-tenant dengan arsitektur yang rapi dan mudah dikembangkan.</p>
+                    </article>
+
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">Aplikasi Mobile</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Aplikasi Android dan iOS dengan pengalaman pengguna yang konsisten dengan produk web Anda.</p>
+                    </article>
+
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.5-1 2.5-2.2 0-.6-.2-1-.5-1.5-.4-.5-.2-1.3.6-1.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">UI/UX Design</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Riset, wireframe, prototipe, dan design system yang membuat produk jelas dan nyaman digunakan.</p>
+                    </article>
+
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.4 5.4L20 11l-5.6 2.6L12 19l-2.4-5.4L4 11l5.6-2.6L12 3Z"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">Branding Digital</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Identitas visual, tone komunikasi, dan aset digital agar brand Anda tampil konsisten di semua kanal.</p>
+                    </article>
+
+                    <article class="group rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-xl hover:shadow-emerald-900/5">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        </span>
+                        <h3 class="mt-5 text-lg font-bold">SEO, Cloud &amp; Maintenance</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Optimasi mesin pencari, domain, deployment cloud, pemantauan, dan pendampingan pasca-rilis.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROSES -->
+        <section id="proses" class="relative overflow-hidden py-20 sm:py-28">
+            <div class="noise absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
+            <div class="mx-auto max-w-6xl px-5 sm:px-8">
+                <div class="max-w-2xl">
+                    <span class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">Cara kami bekerja</span>
+                    <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Proses yang jelas dari awal sampai rilis.</h2>
+                    <p class="mt-4 text-base leading-relaxed text-slate-400">Anda selalu tahu apa yang sedang dikerjakan, kenapa dikerjakan, dan apa hasilnya.</p>
+                </div>
+
+                <ol class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <li class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                        <span class="text-sm font-extrabold text-emerald-300">01</span>
+                        <h3 class="mt-3 text-lg font-bold text-white">Discovery</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-400">Memahami tujuan bisnis, pengguna, dan lingkup pekerjaan sebelum menyusun rencana.</p>
+                    </li>
+                    <li class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                        <span class="text-sm font-extrabold text-emerald-300">02</span>
+                        <h3 class="mt-3 text-lg font-bold text-white">Design</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-400">Alur pengguna, wireframe, dan prototipe visual yang bisa Anda tinjau lebih awal.</p>
+                    </li>
+                    <li class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                        <span class="text-sm font-extrabold text-emerald-300">03</span>
+                        <h3 class="mt-3 text-lg font-bold text-white">Build</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-400">Pengembangan bertahap dengan update rutin, pengujian, dan integrasi yang rapi.</p>
+                    </li>
+                    <li class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                        <span class="text-sm font-extrabold text-emerald-300">04</span>
+                        <h3 class="mt-3 text-lg font-bold text-white">Launch &amp; Scale</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-400">Peluncuran, pemantauan, dokumentasi, dan pendampingan untuk iterasi berikutnya.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- KARYA -->
+        <section id="karya" class="bg-white py-20 text-slate-900 sm:py-28">
+            <div class="mx-auto max-w-6xl px-5 sm:px-8">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div class="max-w-2xl">
+                        <span class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-600">Karya &amp; Kapabilitas</span>
+                        <h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Arah produk yang kami bangun.</h2>
+                    </div>
+                    <p class="max-w-xs text-sm leading-relaxed text-slate-500">Setiap proyek dimulai dari masalah nyata dan diukur dari hasil yang bisa dirasakan.</p>
+                </div>
+
+                <div class="mt-10 grid gap-6 md:grid-cols-3">
+                    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-900/10">
+                        <div class="relative h-44 overflow-hidden bg-gradient-to-br from-slate-900 to-emerald-800 p-5">
+                            <div class="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-emerald-400/20 blur-2xl" aria-hidden="true"></div>
+                            <div class="relative flex h-full items-end">
+                                <div class="w-full rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
+                                    <div class="flex items-center justify-between text-[11px] text-emerald-100"><span>Tenant dashboard</span><span class="rounded-full bg-emerald-300/20 px-2 py-0.5">Aktif</span></div>
+                                    <div class="mt-2 grid grid-cols-3 gap-1.5">
+                                        <span class="h-8 rounded bg-white/15"></span>
+                                        <span class="h-8 rounded bg-white/15"></span>
+                                        <span class="h-8 rounded bg-white/15"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-lg font-bold">Platform SaaS Multi-Tenant</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-slate-600">Sistem berbasis domain dengan isolasi data per tenant, panel admin terpusat, dan otomasi DNS serta sertifikat.</p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Go</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">SQLite</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Cloudflare</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-900/10">
+                        <div class="relative h-44 overflow-hidden bg-gradient-to-br from-indigo-950 to-cyan-800 p-5">
+                            <div class="absolute -left-8 -bottom-8 h-36 w-36 rounded-full bg-cyan-400/20 blur-2xl" aria-hidden="true"></div>
+                            <div class="relative flex h-full flex-col justify-center gap-2">
+                                <div class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] text-cyan-50"><span class="h-2 w-2 rounded-full bg-cyan-300"></span> Portal siswa &amp; guru</div>
+                                <div class="ml-4 flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] text-cyan-50"><span class="h-2 w-2 rounded-full bg-emerald-300"></span> Inventaris &amp; laporan</div>
+                                <div class="ml-8 flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] text-cyan-50"><span class="h-2 w-2 rounded-full bg-amber-300"></span> Katalog publik</div>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-lg font-bold">Sistem Informasi Terpadu</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-slate-600">Manajemen data, stok, peminjaman, laporan, dan portal publik dalam satu alur yang efisien.</p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Web App</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Dashboard</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Reports</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-900/10">
+                        <div class="relative h-44 overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-5">
+                            <div class="absolute -right-6 -bottom-10 h-36 w-36 rounded-full bg-white/20 blur-2xl" aria-hidden="true"></div>
+                            <div class="relative flex h-full flex-col justify-between">
+                                <div class="flex gap-1.5">
+                                    <span class="h-2 w-8 rounded-full bg-white/60"></span>
+                                    <span class="h-2 w-4 rounded-full bg-white/30"></span>
+                                </div>
+                                <div>
+                                    <p class="text-2xl font-extrabold leading-tight text-white">Cepat,<br>rapi, siap konversi.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-lg font-bold">Landing Page &amp; Brand Kit</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-slate-600">Halaman pemasaran yang ringan, responsif, dan dirancang untuk memperjelas nilai produk Anda.</p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">UI/UX</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">SEO</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Content</span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- TECH STACK -->
+                <div class="mt-16 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-8 sm:px-8">
+                    <p class="text-center text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Teknologi yang kami gunakan</p>
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">Go</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">JavaScript / TypeScript</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">React / Next.js</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">Tailwind CSS</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">SQLite / PostgreSQL</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">Docker</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">Cloudflare</span>
+                        <span class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">Fly.io</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="py-20 sm:py-28">
+            <div class="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">FAQ</span>
+                    <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Pertanyaan yang sering diajukan.</h2>
+                    <p class="mt-4 text-base leading-relaxed text-slate-400">Belum menemukan jawabannya? Kirim pesan lewat form di bawah — kami bantu jawab.</p>
+                </div>
+
+                <div class="space-y-3" x-data="{ open: 0 }">
+                    <div class="rounded-2xl border border-white/10 bg-white/[0.03]">
+                        <button type="button" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="open = open === 0 ? null : 0" :aria-expanded="(open === 0).toString()">
+                            <span class="text-sm font-bold text-white sm:text-base">Berapa lama proses pembuatan proyek?</span>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400 transition" :class="open === 0 && 'rotate-45'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                        <div x-show="open === 0" class="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+                            Tergantung lingkup. Landing page biasanya hitungan minggu, sedangkan aplikasi dengan alur kerja kompleks bisa beberapa bulan. Kami selalu membagi pekerjaan ke tahap-tahap yang bisa ditinjau bersama.
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-white/[0.03]">
+                        <button type="button" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="open = open === 1 ? null : 1" :aria-expanded="(open === 1).toString()">
+                            <span class="text-sm font-bold text-white sm:text-base">Bagaimana dengan biaya dan pembayaran?</span>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400 transition" :class="open === 1 && 'rotate-45'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                        <div x-show="open === 1" class="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+                            Kami menyusun penawaran berdasarkan lingkup, fitur, dan estimasi waktu. Pembayaran dilakukan bertahap sesuai milestone, sehingga Anda bisa melihat hasil di tiap tahap sebelum melanjutkan.
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-white/[0.03]">
+                        <button type="button" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="open = open === 2 ? null : 2" :aria-expanded="(open === 2).toString()">
+                            <span class="text-sm font-bold text-white sm:text-base">Apakah source code dan desain menjadi milik klien?</span>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400 transition" :class="open === 2 && 'rotate-45'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                        <div x-show="open === 2" class="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+                            Ya. Setelah proyek selesai, kode sumber, repository, aset desain, dan dokumentasi diserahkan kepada Anda. Kami juga menyediakan sesi serah terima agar tim Anda bisa melanjutkan pengembangan.
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-white/[0.03]">
+                        <button type="button" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="open = open === 3 ? null : 3" :aria-expanded="(open === 3).toString()">
+                            <span class="text-sm font-bold text-white sm:text-base">Apakah tersedia dukungan setelah peluncuran?</span>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400 transition" :class="open === 3 && 'rotate-45'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                        <div x-show="open === 3" class="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+                            Tentu. Kami menyediakan paket pemeliharaan untuk monitoring, pembaruan, perbaikan, dan pengembangan fitur lanjutan sesuai kebutuhan bisnis Anda.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KONTAK / CTA -->
+        <section id="kontak" class="relative overflow-hidden bg-white py-20 text-slate-900 sm:py-28">
+            <div class="mx-auto max-w-6xl px-5 sm:px-8">
+                <div class="overflow-hidden rounded-3xl bg-slate-950 px-6 py-10 shadow-2xl shadow-emerald-900/10 sm:px-12 sm:py-14">
+                    <div class="grid gap-10 lg:grid-cols-[1fr_1fr]">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">Mulai Proyek</span>
+                            <h2 class="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">Punya ide? Mari kita wujudkan.</h2>
+                            <p class="mt-4 text-base leading-relaxed text-slate-400">Ceritakan kebutuhan Anda — tujuan, tenggat, atau sekadar gambaran awal. Kami akan membantu menyusun langkah berikutnya.</p>
+
+                            <div class="mt-8 space-y-4">
+                                <a href="mailto:hello@gradiva.biz.id" class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 transition hover:border-emerald-400/30 hover:bg-white/[0.07]">
+                                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                                    </span>
+                                    <span>
+                                        <span class="block text-[11px] text-slate-400">Email</span>
+                                        <span class="block text-sm font-semibold text-white">hello@gradiva.biz.id</span>
+                                    </span>
+                                </a>
+                                <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+                                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                    </span>
+                                    <span>
+                                        <span class="block text-[11px] text-slate-400">Respons</span>
+                                        <span class="block text-sm font-semibold text-white">Di hari kerja, secepatnya</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form class="rounded-2xl border border-white/10 bg-white/[0.04] p-6" id="contact-form">
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="name" class="block text-xs font-semibold text-slate-300">Nama</label>
+                                    <input id="name" name="name" type="text" required autocomplete="name" placeholder="Nama Anda"
+                                        class="mt-1.5 w-full rounded-lg border border-white/10 bg-slate-900/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20">
+                                </div>
+                                <div>
+                                    <label for="email" class="block text-xs font-semibold text-slate-300">Email</label>
+                                    <input id="email" name="email" type="email" required autocomplete="email" placeholder="nama@email.com"
+                                        class="mt-1.5 w-full rounded-lg border border-white/10 bg-slate-900/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20">
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <label for="service" class="block text-xs font-semibold text-slate-300">Layanan</label>
+                                <select id="service" name="service"
+                                    class="mt-1.5 w-full rounded-lg border border-white/10 bg-slate-900/70 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20">
+                                    <option>Website / Landing Page</option>
+                                    <option>Aplikasi Web &amp; SaaS</option>
+                                    <option>Aplikasi Mobile</option>
+                                    <option>UI/UX Design</option>
+                                    <option>Branding Digital</option>
+                                    <option>SEO / Maintenance</option>
+                                    <option>Lainnya</option>
+                                </select>
+                            </div>
+                            <div class="mt-4">
+                                <label for="message" class="block text-xs font-semibold text-slate-300">Ceritakan kebutuhan Anda</label>
+                                <textarea id="message" name="message" rows="4" required placeholder="Tujuan proyek, fitur utama, target waktu…"
+                                    class="mt-1.5 w-full resize-none rounded-lg border border-white/10 bg-slate-900/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"></textarea>
+                            </div>
+                            <button type="submit" class="mt-5 w-full rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300">
+                                Kirim via Email
+                            </button>
+                            <p id="contact-status" class="mt-3 hidden text-center text-xs leading-relaxed text-emerald-300">
+                                Aplikasi email Anda akan terbuka dengan pesan yang sudah terisi. Jika belum, kirim langsung ke hello@gradiva.biz.id.
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/5 bg-slate-950">
+        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 py-10 sm:flex-row sm:px-8">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500">
+                    <svg class="h-5 w-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8.5A6.5 6.5 0 1 0 17 16v-3.5h-4"/></svg>
+                </span>
+                <div>
+                    <p class="text-sm font-extrabold text-white">Gradiva</p>
+                    <p class="text-[11px] text-slate-500">Digital Agency · gradiva.biz.id</p>
+                </div>
+            </div>
+            <nav class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-400" aria-label="Navigasi footer">
+                <a href="#layanan" class="transition hover:text-white">Layanan</a>
+                <a href="#proses" class="transition hover:text-white">Proses</a>
+                <a href="#karya" class="transition hover:text-white">Karya</a>
+                <a href="#faq" class="transition hover:text-white">FAQ</a>
+                <a href="#kontak" class="transition hover:text-white">Kontak</a>
+            </nav>
+            <p class="text-xs text-slate-500">&copy; <span id="year">2026</span> Gradiva. Hak cipta dilindungi.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        document.getElementById('contact-form').addEventListener('submit', function (event) {
+            event.preventDefault();
+            var name = document.getElementById('name').value.trim();
+            var email = document.getElementById('email').value.trim();
+            var service = document.getElementById('service').value;
+            var message = document.getElementById('message').value.trim();
+            var subject = encodeURIComponent('Proyek baru: ' + service + ' — ' + name);
+            var body = encodeURIComponent(
+                'Nama: ' + name + '\n' +
+                'Email: ' + email + '\n' +
+                'Layanan: ' + service + '\n\n' +
+                message
+            );
+            document.getElementById('contact-status').classList.remove('hidden');
+            window.location.href = 'mailto:hello@gradiva.biz.id?subject=' + subject + '&body=' + body;
+        });
+    </script>
+</body>
+</html>

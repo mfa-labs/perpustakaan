@@ -93,6 +93,14 @@ func (c Config) IsPlatformHost(host string) bool {
 	return false
 }
 
+// IsLandingHost reports whether host is the apex of the tenant base domain.
+// The apex serves the agency landing page instead of a tenant.
+func (c Config) IsLandingHost(host string) bool {
+	base := NormalizeHost(c.TenantBaseDomain)
+	h := NormalizeHost(host)
+	return base != "" && h == base
+}
+
 // IsBaseDomainHost reports whether host is the tenant base domain or one of
 // its subdomains.
 func (c Config) IsBaseDomainHost(host string) bool {

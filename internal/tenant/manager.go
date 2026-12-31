@@ -754,7 +754,7 @@ func (m *Manager) validateTenantDomain(raw string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if m.cfg.IsPlatformHost(domain) {
+	if m.cfg.IsPlatformHost(domain) || m.cfg.IsLandingHost(domain) {
 		return "", ErrReservedDomain
 	}
 	return domain, nil

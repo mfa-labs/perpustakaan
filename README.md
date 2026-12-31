@@ -7,10 +7,11 @@ Sistem informasi perpustakaan berbasis web untuk sekolah SMP. Dibangun dengan **
 Aplikasi berjalan sebagai SaaS multi-tenant berbasis domain (`Host`):
 
 - Domain platform (`PLATFORM_DOMAINS`, produksi `su.gradiva.biz.id`) membuka panel platform admin di `/login`.
+- Domain utama (`TENANT_BASE_DOMAIN`, produksi `gradiva.biz.id`) menampilkan landing page digital agency (`web/static/agency.html`), bukan tenant. Domain ini tidak bisa diklaim tenant.
 - Domain lain di-resolve ke tenant lewat tabel `tenant_domains` di control DB (`CONTROL_DB_PATH`). Host yang tidak terdaftar menghasilkan 404.
 - Setiap tenant punya file SQLite sendiri (`TENANTS_DIR/<slug>/perpus.db`) dan folder uploads sendiri (`TENANTS_DIR/<slug>/uploads`) — user, token, buku, pinjaman, pengaturan, dan file tidak pernah dibagi antar tenant.
 - Dengan `TENANT_BASE_DOMAIN` diset (produksi `gradiva.biz.id`), setiap tenant otomatis mendapat subdomain `<slug>.gradiva.biz.id`. Custom domain juga didukung.
-- Panel `/domains` mengotomatiskan wildcard `*.gradiva.biz.id` (DNS Cloudflare + sertifikat Fly). Menambah custom domain dari panel akan membuat DNS record Cloudflare + sertifikat Fly otomatis bila zone dapat diakses token; jika tidak, panel menampilkan instruksi DNS manual dan tombol refresh status.
+- Panel `/domains` mengotomatiskan apex `gradiva.biz.id` dan wildcard `*.gradiva.biz.id` (DNS Cloudflare + sertifikat Fly). Menambah custom domain dari panel akan membuat DNS record Cloudflare + sertifikat Fly otomatis bila zone dapat diakses token; jika tidak, panel menampilkan instruksi DNS manual dan tombol refresh status.
 - Data lama di `DB_PATH` + `UPLOAD_DIR` di-snapshot sekali menjadi template seed (`SEED_DIR`). Semua tenant baru clone template ini; file lama tidak diubah. Panel platform menyediakan aksi **Reset ke data seed** dan **Kosongkan data tenant**.
 - Tenant punya jenis (`kind`): `perpustakaan`, `website_sekolah`, atau `umkm` — disiapkan untuk modul website/CMS berikutnya.
 - Dengan begitu token login tenant A tidak berlaku di tenant B, dan `/api/platform/*` hanya tersedia di domain platform.
@@ -70,6 +71,7 @@ Go dependencies: `github.com/mattn/go-sqlite3`, `golang.org/x/crypto` (bcrypt).
 Domain lokal memakai `.test` (bukan localhost):
 
 - Platform admin: `http://su.gradiva.test:8080/login`
+- Landing page agency: `http://gradiva.test:8080`
 - Default tenant demo: `http://demo.gradiva.test:8080`
 - Tenant baru: `http://<slug>.gradiva.test:8080`
 
@@ -146,7 +148,7 @@ Konfigurasi lewat environment variable (lihat `.env.example`): `PORT`, `DB_PATH`
    ```bash
    fly deploy
    ```
-4. Bootstrap wildcard `*.gradiva.biz.id` (DNS Cloudflare + sertifikat Fly):
+4. Bootstrap apex `gradiva.biz.id` + wildcard `*.gradiva.biz.id` (DNS Cloudflare + sertifikat Fly):
    ```bash
    fly ssh console -C "/app/perpus setup-domain"
    ```

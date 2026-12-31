@@ -29,6 +29,7 @@ type Server struct {
 	static      fs.FS
 	tenantMux   *http.ServeMux
 	platformMux *http.ServeMux
+	landingMux  *http.ServeMux
 }
 
 // New builds the HTTP handler for the application. Requests are dispatched by
@@ -43,11 +44,13 @@ func New(cfg config.Config, mgr *tenant.Manager) http.Handler {
 		static:      web.Static(),
 		tenantMux:   http.NewServeMux(),
 		platformMux: http.NewServeMux(),
+		landingMux:  http.NewServeMux(),
 	}
 	s.tenantRoutes()
 	s.apiRoutes()
 	s.pageRoutes()
 	s.platformRoutes()
+	s.landingRoutes()
 
 	tenantHandler := s.tenantMiddleware(s.tenantMux)
 
@@ -57,6 +60,10 @@ func New(cfg config.Config, mgr *tenant.Manager) http.Handler {
 	root.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.cfg.IsPlatformHost(r.Host) {
 			s.platformMux.ServeHTTP(w, r)
+			return
+		}
+		if s.cfg.IsLandingHost(r.Host) {
+			s.landingMux.ServeHTTP(w, r)
 			return
 		}
 		tenantHandler.ServeHTTP(w, r)
@@ -259,6 +266,11 @@ func (s *Server) pageRoutes() {
 	s.tenantMux.Handle("GET /log-kunjungan", s.page("log-kunjungan.html"))
 }
 
+func (s *Server) landingRoutes() {
+	s.landingMux.Handle("GET /{$}", s.page("agency.html"))
+	s.landingMux.HandleFunc("/", s.handleLandingNotFound)
+}
+
 func (s *Server) platformRoutes() {
 	s.platformMux.Handle("GET /{$}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusFound)
@@ -363,6 +375,16 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		httpx.Error(w, http.StatusNotFound, "Endpoint tidak ditemukan.")
+		return
+	}
+	if !s.servePage(w, r, "404.html", http.StatusNotFound) {
+		http.Error(w, "404 page not found", http.StatusNotFound)
+	}
+}
+
+func (s *Server) handleLandingNotFound(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		httpx.Error(w, http.StatusNotFound, "Endpoint tidak ditemukan.")
 		return
